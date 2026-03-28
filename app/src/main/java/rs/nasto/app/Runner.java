@@ -1,0 +1,28 @@
+package rs.nasto.app;
+
+import lombok.Generated;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.r2dbc.repository.config.EnableR2dbcRepositories;
+import rs.nasto.api.ApiScanMarker;
+import rs.nasto.domain.DomainScanMarker;
+import rs.nasto.domain.repository.RepositoryScanMarker;
+import rs.nasto.service.ServiceScanMarker;
+
+
+@SpringBootApplication(scanBasePackageClasses = {
+    Runner.class,
+    ApiScanMarker.class,
+    DomainScanMarker.class,
+    ServiceScanMarker.class,
+    RepositoryScanMarker.class,
+})
+@EnableR2dbcRepositories(basePackageClasses = RepositoryScanMarker.class)
+public class Runner {
+
+    @Generated
+    public static void main(String[] args) {
+        SpringApplication.run(Runner.class, args);
+    }
+
+}

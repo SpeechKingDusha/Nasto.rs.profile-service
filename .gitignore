@@ -1,0 +1,16 @@
+# Gradle
+.gradle
+build/
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+out/
+gen/
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

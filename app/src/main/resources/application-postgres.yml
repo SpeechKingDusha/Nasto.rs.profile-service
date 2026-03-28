@@ -1,0 +1,11 @@
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/rs_nasto_profile
+    username: postgres
+    password: your_password
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/rs_nasto_profile
+    username: postgres
+    password: your_password
+    driver-class-name: org.postgresql.Driver

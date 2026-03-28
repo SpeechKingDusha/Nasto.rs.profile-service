@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: profile-service
+  profiles:
+    active: h2
+  
+  jackson:
+    date-format: yyyy-MM-dd'T'HH:mm:ss.SSSZ
+    serialization:
+      write-dates-as-timestamps: false
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+
+  rabbitmq:
+    host: localhost
+    port: 5673
+    username: guest
+    password: guest
+
+  cloud:
+    function:
+      definition: consumeUserRegistered
+    stream:
+      bindings:
+        consumeUserRegistered-in-0:
+          destination: user-registered-exchange
+          group: user.registration.profile.queue
+          content-type: application/json
+      rabbit:
+        # ВАЖНО: Настройки конкретного канала (binding)
+        bindings:
+          consumeUserRegistered-in-0:
+            consumer:
+              queueNameGroupOnly: true
+              bindingRoutingKey: user-registered-routing-key
+              exchangeType: topic
+        # ВАЖНО: Общие настройки подключения (binder)
+        binder:
+          host: localhost
+          port: 5673
+          username: guest
+          password: guest
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Твой секретный ключ из Auth
+          secret-key: "your-very-secure-and-long-secret-key-for-onpulse-auth-2026"
+
+server:
+  port: 8086
+  error:
+    include-message: always
+
+logging:
+  level:
+    org.springframework.r2dbc: DEBUG
+    rs.nasto: DEBUG # Упростил путь, чтобы захватить все подпакеты
+
+springdoc:
+  packages-to-scan: rs.nasto
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+jwt:
+  secret: "your-very-secure-and-long-secret-key-for-onpulse-auth-2026"
+  expiration: 3600000

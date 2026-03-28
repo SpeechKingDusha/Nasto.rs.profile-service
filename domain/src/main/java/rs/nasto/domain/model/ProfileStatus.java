@@ -1,0 +1,15 @@
+package rs.nasto.domain.model;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+@Getter
+public enum ProfileStatus {
+    NEW("NEW"),
+    PENDING("PENDING"),
+    APPROVED("APPROVED"),
+    REJECTED("REJECTED");
+
+    private final String profileStatus;
+}

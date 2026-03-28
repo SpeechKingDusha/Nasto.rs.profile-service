@@ -1,0 +1,15 @@
+package rs.nasto.domain.model;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+@Getter
+public enum AccountType {
+    USER("USER"),
+    DOO("DOO"),
+    PREDUZETNIK("PREDUZETNIK");
+
+    private final String  accountType;
+
+}
