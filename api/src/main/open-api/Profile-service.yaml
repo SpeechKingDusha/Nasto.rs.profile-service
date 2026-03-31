@@ -1,36 +1,42 @@
 openapi: 3.0.3
 info:
   title: Profile Management Service
-  version: 1.4.0
+  version: 1.5.0
   description: |
-    Полный API управления профилями.
-    - **POST /submit**: Пользователь заполняет данные (NEW -> PENDING).
-    - **PATCH /status**: Админ одобряет/отклоняет (PENDING -> APPROVED/REJECTED).
-    - **GET/DELETE**: Стандартные операции управления.
+    API управления профилями с единым объектом деталей.
+    - **POST /profiles/{userId}/submit** – заполнение профиля (переводит в статус PENDING)
+    - **PATCH /profiles/{userId}/status** – админ одобряет/отклоняет
+    - **GET /profiles** – админ-панель с пагинацией и фильтрацией
+    - **GET /profiles/{userId}** – получение профиля
+    - **DELETE /profiles/{userId}** – каскадное удаление
+
+servers:
+  - url: /api/v1
+    description: Базовый путь API
 
 paths:
   /profiles:
     get:
-      operationId: listProfiles,
+      operationId: listProfiles
       summary: Список всех профилей (Админ-панель)
-      tags: [ Admin Actions ]
+      tags: [ Admin ]
       parameters:
         - name: page
           in: query
-          description: Номер страницы (с 0)
           schema: { type: integer, default: 0 }
         - name: size
           in: query
-          description: Количество записей на странице
           schema: { type: integer, default: 20 }
         - name: status
           in: query
-          description: Фильтр по статусу
-          schema: { type: string, enum: [ NEW, PENDING, APPROVED, REJECTED ] }
+          schema:
+            type: string
+            enum: [ NEW, PENDING, APPROVED, REJECTED ]
         - name: accountType
           in: query
-          description: Фильтр по типу аккаунта
-          schema: { type: string, enum: [ USER, DOO, PREDUZETNIK ] }
+          schema:
+            type: string
+            enum: [ USER, ORGANIZATION, SOLE_PROPRIETOR ]
       responses:
         '200':
           description: Список профилей с пагинацией
@@ -41,7 +47,8 @@ paths:
                 properties:
                   content:
                     type: array
-                    items: { $ref: '#/components/schemas/FullProfileDto' }
+                    items:
+                      $ref: '#/components/schemas/FullProfileDto'
                   totalPages: { type: integer, example: 5 }
                   totalElements: { type: integer, example: 100 }
                   last: { type: boolean, example: false }
@@ -49,7 +56,7 @@ paths:
   /profiles/{userId}:
     get:
       summary: Получить полную информацию о профиле
-      tags: [Profile]
+      tags: [ Profile ]
       parameters:
         - name: userId
           in: path
@@ -60,36 +67,33 @@ paths:
           description: Данные профиля найдены
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/FullProfileDto' }
-        '404':
-          description: Профиль не существует
+              schema:
+                $ref: '#/components/schemas/FullProfileDto'
+        '404': { description: Профиль не существует }
 
     delete:
-      summary: Удалить профиль пользователя (Каскадное удаление)
-      tags: [Profile]
+      summary: Удалить профиль пользователя (каскадное удаление)
+      tags: [ Profile ]
       parameters:
         - name: userId
           in: path
           required: true
           schema: { type: string, format: uuid }
       responses:
-        '204':
-          description: Профиль и все связанные данные успешно удалены
-        '404':
-          description: Профиль не найден
+        '204': { description: Профиль и все связанные данные удалены }
+        '404': { description: Профиль не найден }
 
   /profiles/{userId}/submit:
     post:
-      summary: "Первичное заполнение профиля пользователем"
-      tags: [User Actions]
-      description: "Принимает данные профиля (ЮЛ, ИП или Физлицо) и переводит статус в PENDING."
+      summary: Первичное заполнение профиля
+      tags: [ User Actions ]
+      description: |
+        Принимает данные профиля. В зависимости от accountType заполняются соответствующие поля.
       parameters:
         - name: userId
           in: path
           required: true
-          schema:
-            type: string
-            format: uuid
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -98,45 +102,151 @@ paths:
               $ref: '#/components/schemas/ProfileSubmissionDto'
       responses:
         '200':
-          description: "Данные приняты, профиль на проверке"
+          description: Данные приняты, профиль на проверке
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FullProfileDto'
         '400':
-          description: "Ошибка валидации"
+          description: Ошибка валидации
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /profiles/{userId}/status:
+    patch:
+      summary: Изменение статуса профиля (админ)
+      tags: [ Admin ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ status ]
+              properties:
+                status:
+                  type: string
+                  enum: [ APPROVED, REJECTED ]
+                rejectionReason:
+                  type: string
+      responses:
+        '200':
+          description: Статус обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FullProfileDto'
+        '400': { description: Некорректный запрос }
+        '404': { description: Профиль не найден }
+
 components:
   schemas:
+    # ---------- Адрес ----------
+    Address:
+      type: object
+      description: Детализированный адресный объект
+      required: [ countryCode ]
+      properties:
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          example: RU
+        postalCode:
+          type: string
+          example: '125009'
+        region:
+          type: string
+          example: Московская область
+        city:
+          type: string
+          example: Москва
+        street:
+          type: string
+          example: Тверская
+        houseNumber:
+          type: string
+          example: '7'
+        block:
+          type: string
+          example: стр. 1
+        apartment:
+          type: string
+          example: '12'
+        floor:
+          type: integer
+          example: 3
+        entrance:
+          type: string
+          example: '2'
+        comment:
+          type: string
+          example: Вход со двора, код 123
 
+    # ---------- Банковские реквизиты ----------
+    BankingDetails:
+      type: object
+      description: Банковские реквизиты расчётного счёта
+      required: [ bankName, iban, swiftBic, currency ]
+      properties:
+        bankName:
+          type: string
+          example: Raiffeisen Banka a.d. Beograd
+        bankAddress:
+          $ref: '#/components/schemas/Address'
+        iban:
+          type: string
+          pattern: '^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$'
+          example: RS35170003101234567891
+        swiftBic:
+          type: string
+          pattern: '^[A-Z0-9]{8,11}$'
+          example: RZBBRSBG
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: EUR
+        accountHolderName:
+          type: string
+          example: Innovative Solutions d.o.o. - Trading Branch
+        intermediaryBankSwift:
+          type: string
+          example: CHASEUS33
+        paymentNotes:
+          type: string
+          example: Payment for IT services
+        isPrimary:
+          type: boolean
+          default: true
+
+    # ---------- Базовая информация профиля ----------
     ProfileBaseDto:
       type: object
-      discriminator:
-        propertyName: accountType
-      required:
-        - accountType
-        - accountId
+      required: [ accountType ]
       properties:
-        accountType:
-          type: string
-          default: USER
         profileId:
           type: string
           format: uuid
         accountId:
           type: string
           format: uuid
+        accountType:
+          type: string
+          enum: [ USER, ORGANIZATION, SOLE_PROPRIETOR ]
         email:
           type: string
           format: email
         phoneNumber:
           type: string
-        state:
+        status:
           type: string
+          enum: [ NEW, PENDING, APPROVED, REJECTED ]
           default: NEW
         createdAt:
           type: string
@@ -146,274 +256,104 @@ components:
           format: date-time
         imageUrls:
           type: array
-          description: "Список URL-адресов изображений"
+          maxItems: 10
           items:
             type: string
             format: uri
-            example: "https://example.com"
-          minItems: 0
-          maxItems: 10
 
-    Address:
+    # ---------- Единый объект деталей (объединяет все типы) ----------
+    ProfileDetails:
       type: object
-      description: Детализированный адресный объект.
-      required:
-        - country_code
+      description: |
+        Детальная информация профиля. Поля, не относящиеся к выбранному accountType, игнорируются.
       properties:
-        country_code:
-          type: string
-          description: "Код страны (ISO 3166-1 alpha-2)."
-          pattern: '^[A-Z]{2}$'
-          example: "RU"
-        postal_code:
-          type: string
-          description: "Почтовый индекс."
-          example: "125009"
-        region:
-          type: string
-          description: "Регион (область, штат, край, республика)."
-          example: "Московская область"
-        city:
-          type: string
-          description: "Населенный пункт (город, село, деревня)."
-          example: "Москва"
-        street:
-          type: string
-          description: "Название улицы, проспекта, переулка."
-          example: "Тверская"
-        house_number:
-          type: string
-          description: "Номер дома (может содержать литеры)."
-          example: "7"
-        block:
-          type: string
-          description: "Корпус или строение."
-          example: "стр. 1"
-        apartment:
-          type: string
-          description: "Номер квартиры, офиса или юнита."
-          example: "12"
-        floor:
-          type: integer
-          description: "Этаж."
-          example: 3
-        entrance:
-          type: string
-          description: "Подъезд."
-          example: "2"
-        comment:
-          type: string
-          description: "Дополнительные инструкции (код домофона, как пройти)."
-          example: "Вход со двора, код 123"
-
-    BankingDetails:
-      type: object
-      description: "Банковские реквизиты расчетного счета (Европа и Сербия)"
-      required:
-        - bank_name
-        - iban
-        - swift_bic
-        - currency
-      properties:
-        bank_name:
-          type: string
-          description: "Официальное наименование банка"
-          example: "Raiffeisen Banka a.d. Beograd"
-
-        bank_address:
-          $ref: '#/components/schemas/Address'
-          description: "Юридический адрес отделения или головного офиса банка"
-
-        iban:
-          type: string
-          description: "Международный номер счета (IBAN). Для Сербии начинается на RS, для Европы — код страны (DE, FR и т.д.)"
-          pattern: '^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$'
-          example: "RS35170003101234567891"
-
-        swift_bic:
-          type: string
-          description: "SWIFT/BIC код банка (8 или 11 символов)"
-          pattern: '^[A-Z0-9]{8,11}$'
-          example: "RZBBRSBG"
-
-        currency:
-          type: string
-          description: "Код валюты счета (ISO 4217)"
-          pattern: '^[A-Z]{3}$'
-          example: "EUR"
-
-        account_holder_name:
-          type: string
-          description: "Наименование владельца счета (указывается, если оно отличается от официального названия Юрлица)"
-          example: "Innovative Solutions d.o.o. - Trading Branch"
-
-        intermediary_bank_swift:
-          type: string
-          description: "SWIFT-код банка-посредника (важно для расчетов в USD через Сербию)"
-          example: "CHASEUS33"
-
-        payment_notes:
-          type: string
-          description: "Стандартное назначение платежа или инструкции для банка"
-          example: "Payment for IT services"
-
-        is_primary:
-          type: boolean
-          description: "Флаг основного счета (если у компании их несколько)"
-          default: true
-
-    UserProfileDetails:
-      discriminator:
-        propertyName: accountType
-      required:
-        - profileId
-      properties:
-        profileId:
-          type: string
-          format: uuid
+        # Физлицо (USER)
         nickname:
           type: string
         aboutMe:
           type: string
-          description: краткий рассказ о себе
         statusMessage:
           type: string
 
-    OrganizationProfileDetails:
-      allOf:
-        - $ref: '#/components/schemas/BaseBusinessProfileDetails'
-        - type: object
-          description: "Специфичные поля для юридических лиц"
-          properties:
-            legal_form:
-              type: string
-              description: "Организационно-правовая форма (d.o.o., GmbH)"
-              example: "d.o.o."
-            director_name:
-              type: string
-              description: "ФИО генерального директора"
-              example: "Marko Marković"
-
-    SoleProprietorProfileDetails:
-      allOf:
-        - $ref: '#/components/schemas/BaseBusinessProfileDetails'
-        - type: object
-          description: "Специфичные поля для индивидуальных предпринимателей"
-          required:
-            - owner_name
-          properties:
-            owner_name:
-              type: string
-              description: "Полное ФИО владельца ИП"
-              example: "Marko Marković"
-            personal_id:
-              type: string
-              description: "Личный номер владельца (JMBG в Сербии)"
-              example: "1505985710001"
-            residential_address:
-              $ref: '#/components/schemas/Address'
-              description: "Адрес проживания владельца"
-
-    BaseBusinessProfileDetails:
-      type: object
-      description: "Базовый набор полей для любого бизнес-профиля (ЮЛ или ИП)"
-      required:
-        - profileId
-        - full_name
-        - tax_id
-        - registration_number
-        - registered_address
-        - banking_details
-      properties:
-        profileId:
+        # Общие для ЮЛ и ИП
+        fullName:
           type: string
-          format: uuid
-        full_name:
+        shortName:
           type: string
-          description: "Полное юридическое наименование"
-          example: "Innovative Solutions d.o.o."
-        short_name:
+        taxId:
           type: string
-          description: "Краткое наименование"
-          example: "Innovative Solutions"
-        tax_id:
+        registrationNumber:
           type: string
-          description: "Налоговый номер (PIB в Сербии, VAT ID в Европе)"
-          example: "102345678"
-        registration_number:
+        activityCode:
           type: string
-          description: "Регистрационный номер (Matični broj)"
-          example: "20123456"
-        activity_code:
-          type: string
-          description: "Код деятельности (Šifra delatnosti)"
-          example: "6201"
-        registered_address:
+        registeredAddress:
           $ref: '#/components/schemas/Address'
-        actual_address:
+        actualAddress:
           $ref: '#/components/schemas/Address'
-        banking_details:
-          type: array
-          description: "Список банковских счетов"
-          items:
-            $ref: '#/components/schemas/BankingDetails'
-          minItems: 1
         email:
           type: string
           format: email
         phone:
           type: string
+        bankingDetails:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankingDetails'
 
+        # Юридическое лицо
+        legalForm:
+          type: string
+        directorName:
+          type: string
+
+        # Индивидуальный предприниматель
+        ownerName:
+          type: string
+        personalId:
+          type: string
+        residentialAddress:
+          $ref: '#/components/schemas/Address'
+
+    # ---------- DTO для отправки данных пользователем ----------
+    ProfileSubmissionDto:
+      type: object
+      required: [ accountType, details ]
+      properties:
+        accountType:
+          type: string
+          enum: [ USER, ORGANIZATION, SOLE_PROPRIETOR ]
+        details:
+          $ref: '#/components/schemas/ProfileDetails'
+
+    # ---------- Полный DTO профиля (ответ) ----------
     FullProfileDto:
       allOf:
         - $ref: '#/components/schemas/ProfileBaseDto'
         - type: object
-          required:
-            - details
           properties:
             details:
-              description: "Специфическая информация в зависимости от типа профиля"
-              oneOf:
-                - $ref: '#/components/schemas/UserProfileDetails'
-                - $ref: '#/components/schemas/OrganizationProfileDetails'
-                - $ref: '#/components/schemas/SoleProprietorProfileDetails'
+              $ref: '#/components/schemas/ProfileDetails'
 
-    ProfileSubmissionDto:
-      type: object
-      required:
-        - accountType
-        - details
-      properties:
-        accountType:
-          type: string
-          enum: [USER, ORGANIZATION, SOLE_PROPRIETOR]
-        details:
-          description: "Объект с данными, соответствующий типу accountType"
-          oneOf:
-            - $ref: '#/components/schemas/UserProfileDetails'
-            - $ref: '#/components/schemas/OrganizationProfileDetails'
-            - $ref: '#/components/schemas/SoleProprietorProfileDetails'
-      # Дискриминатор связывает значение accountType с конкретной схемой в details
-      discriminator:
-        propertyName: accountType
-        mapping:
-          USER: '#/components/schemas/UserProfileDetails'
-          ORGANIZATION: '#/components/schemas/OrganizationProfileDetails'
-          SOLE_PROPRIETOR: '#/components/schemas/SoleProprietorProfileDetails'
-
-    # Ошибки
+    # ---------- Ошибки ----------
     ErrorResponse:
       type: object
       properties:
-        timestamp: { type: string, format: date-time }
-        status: { type: integer }
-        message: { type: string }
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        message:
+          type: string
         errors:
           type: array
           items:
             $ref: '#/components/schemas/ValidationError'
+
     ValidationError:
       type: object
       properties:
-        field: { type: string }
-        message: { type: string }
+        field:
+          type: string
+        message:
+          type: string

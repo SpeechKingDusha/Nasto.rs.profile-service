@@ -45,6 +45,12 @@ databaseChangeLog:
                   defaultValueComputed: ${now}
                   constraints:
                     nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
+                  name: phone_number
+                  type: VARCHAR(50)
   - changeSet:
       id: 20240326-2-addresses
       author: andrey.spichkin
@@ -55,9 +61,10 @@ databaseChangeLog:
               - column:
                   name: id
                   type: BIGINT
+                  autoIncrement: true
                   constraints:
                     primaryKey: true
-                    autoIncrement: true
+                    nullable: false
               - column:
                   name: country_code
                   type: VARCHAR(2)
@@ -190,9 +197,10 @@ databaseChangeLog:
               - column:
                   name: id
                   type: BIGINT
+                  autoIncrement: true
                   constraints:
                     primaryKey: true
-                    autoIncrement: true
+                    nullable: false
               - column:
                   name: profile_id
                   type: UUID

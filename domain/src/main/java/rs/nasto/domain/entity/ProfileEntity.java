@@ -5,41 +5,53 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.ReadOnlyProperty;
-import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
-import rs.nasto.domain.model.AccountType;
-import rs.nasto.domain.model.ProfileStatus;
+import org.springframework.data.annotation.Transient;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-@Table("profiles")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Table("profiles")
 public class ProfileEntity implements Persistable<UUID> {
     @Id
-    @Column("user_id")
-    private UUID userId;
-    private ProfileStatus status;
+    @Column("profile_id")
+    private UUID profileId;
+
+    @Column("state")
+    private String state;
+
     @Column("account_type")
-    private AccountType accountType;
-    @Column("admin_comment")
-    private String adminComment;
-    @ReadOnlyProperty
+    private String accountType;
+
     @Column("created_at")
     private LocalDateTime createdAt;
+
     @Column("updated_at")
     private LocalDateTime updatedAt;
 
+    @Column("email")
+    private String email;
+
+    @Column("phone_number")
+    private String phoneNumber;
+
     @Transient
     @Builder.Default
-    private boolean newEntity = false;
+    private boolean isNew = true;
 
-    @Override public UUID getId() { return userId; }
-    @Override public boolean isNew() { return newEntity || createdAt == null; }
+    @Override
+    public UUID getId() {
+        return profileId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
 }

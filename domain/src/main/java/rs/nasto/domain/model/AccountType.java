@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 public enum AccountType {
     USER("USER"),
     DOO("DOO"),
-    PREDUZETNIK("PREDUZETNIK");
+    SOLE_PROPRIETOR("SOLE_PROPRIETOR");
 
     private final String  accountType;
 

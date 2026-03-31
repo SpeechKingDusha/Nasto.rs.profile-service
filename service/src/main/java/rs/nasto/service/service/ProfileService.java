@@ -2,24 +2,30 @@ package rs.nasto.service.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import rs.nasto.domain.entity.AddressEntity;
+import rs.nasto.domain.entity.BankingDetailsEntity;
+import rs.nasto.domain.entity.ProfileDetailsEntity;
 import rs.nasto.domain.entity.ProfileEntity;
-import rs.nasto.domain.model.AccountType;
-import rs.nasto.domain.model.ProfileStatus;
-import rs.nasto.domain.model.FullProfile;
-import rs.nasto.domain.repository.DooDetailsRepository;
-import rs.nasto.domain.repository.PravnoLiceDetailsRepository;
-import rs.nasto.domain.repository.PreduzetnikDetailsRepository;
+import rs.nasto.domain.repository.AddressRepository;
+import rs.nasto.domain.repository.BankingDetailsRepository;
+import rs.nasto.domain.repository.ProfileDetailsRepository;
 import rs.nasto.domain.repository.ProfileRepository;
-import rs.nasto.domain.repository.impl.ProfileRepositoryImpl;
-import rs.nasto.profile_service.model.ProfileSubmissionDto;
+import rs.nasto.profile_service.model.*;
 import rs.nasto.service.mapper.EntityMapper;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
+
+import static rs.nasto.domain.model.AccountType.USER;
+import static rs.nasto.domain.model.ProfileStatus.NEW;
+import static rs.nasto.domain.model.ProfileStatus.PENDING;
 
 @Slf4j
 @Service
@@ -27,32 +33,108 @@ import java.util.UUID;
 public class ProfileService {
 
     private final ProfileRepository profileRepository;
-    private final ProfileRepositoryImpl profileCustomRepository;
-    private final PravnoLiceDetailsRepository baseDetailsRepository;
-    private final DooDetailsRepository dooRepository;
-    private final PreduzetnikDetailsRepository preduzetnikRepository;
-
+    private final ProfileDetailsRepository detailsRepository;
+    private final AddressRepository addressRepository;
+    private final BankingDetailsRepository bankingDetailsRepository;
     private final EntityMapper entityMapper;
 
-    @Transactional
-    public Mono<Void> submitProfile(UUID userId, ProfileSubmissionDto dto) {
-        return Mono.empty();
+    public Mono<ProfileBaseDto> createInitialProfile(UUID profileId, String email, String phoneNumber) {
+        return profileRepository.findById(profileId)
+                .switchIfEmpty(Mono.defer(() -> {
+                    LocalDateTime now = LocalDateTime.now();
+                    ProfileEntity newProfile = ProfileEntity.builder()
+                            .profileId(profileId)
+                            .state(NEW.getProfileStatus())
+                            .accountType(USER.getAccountType())
+                            .email(email)
+                            .phoneNumber(phoneNumber)
+                            .createdAt(now)
+                            .updatedAt(now)
+                            .isNew(true)
+                            .build();
+                    return profileRepository.save(newProfile)
+                            .flatMap(savedProfile -> {
+                                ProfileDetailsEntity emptyDetails = ProfileDetailsEntity.builder()
+                                        .profileId(profileId)
+                                        .isNew(true)
+                                        .build();
+                                return detailsRepository.save(emptyDetails)
+                                        .thenReturn(savedProfile);
+                            });
+                }))
+                .doOnSuccess(p -> log.info("Initial profile processed for userId: {}", profileId))
+                .map(entityMapper::entity2Dto);
     }
 
+    @Transactional
+    public Mono<FullProfileDto> submitProfile(UUID profileId, ProfileSubmissionDto request) {
+        return profileRepository.findById(profileId)
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found")))
+                .doOnNext(profile -> {
+                    profile.setAccountType(request.getAccountType().name());
+                    profile.setState(PENDING.getProfileStatus());
+                    profile.setNew(false);
+                })
+                .flatMap(profileRepository::save)
+                .flatMap(profile -> detailsRepository.findById(profileId)
+                        .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
+                        .map(existingDetails -> entityMapper.updateDetails(existingDetails, request.getDetails()))
+                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getRegisteredAddress())
+                                .doOnNext(updatedDetails::setRegisteredAddress)
+                                .then(Mono.just(updatedDetails)))
+                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getActualAddress())
+                                .doOnNext(updatedDetails::setActualAddress)
+                                .then(Mono.just(updatedDetails)))
+                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getResidentialAddress())
+                                .doOnNext(updatedDetails::setResidentialAddress)
+                                .then(Mono.just(updatedDetails)))
+                        .flatMap(detailsRepository::save)
+                        .flatMap(savedDetails ->
+                                saveBankingDetails(request.getDetails().getBankingDetails(), savedDetails.getProfileId())
+                                        .doOnNext(savedDetails::setBankingDetails)
+                                        .then(Mono.just(savedDetails))
+                        )
+                        .map(savedDetails -> entityMapper.entity2Dto(profile, savedDetails))
+                );
+    }
 
-    public Mono<ProfileEntity> createInitialProfile(UUID userId) {
-        ProfileEntity entity = ProfileEntity.builder()
-                .userId(userId)
-                .status(ProfileStatus.NEW)
-                .accountType(AccountType.USER)
-                .newEntity(true)
-                .build();
+    public Mono<FullProfileDto> getProfileById(UUID profileId) {
+        return profileRepository.findById(profileId)
+                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found")))
+                .flatMap(profile ->
+                        detailsRepository.findById(profileId)
+                                .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
+                                .map(details -> entityMapper.entity2Dto(profile, details))
+                );
+    }
 
-        return profileRepository.save(entity)
-                .doOnSuccess(p -> log.info("Initial profile created for userId: {}", userId))
-                .onErrorResume(e -> {
-                    log.warn("Profile already exists for userId: {}, skipping. Error: {}", userId, e.getMessage());
-                    return Mono.empty();
-                });
+    private Mono<AddressEntity> saveAddressIfPresent(Address address) {
+        if (address == null) return Mono.empty();
+        AddressEntity addressEntity = entityMapper.dto2Entity(address);
+        return addressRepository.save(addressEntity);
+    }
+
+    private Mono<AddressEntity> saveAddressIfPresent(AddressEntity address) {
+        if (address == null) return Mono.empty();
+        return addressRepository.save(address);
+    }
+
+    private Mono<List<BankingDetailsEntity>> saveBankingDetails(List<BankingDetails> bankingDetailsList, UUID profileId) {
+        log.info("Entering saveBankingDetails with list: {}", bankingDetailsList);
+        if (bankingDetailsList == null || bankingDetailsList.isEmpty()) {
+            log.warn("No banking details to save");
+            return Mono.empty();
+        }
+        return Flux
+                .fromIterable(bankingDetailsList)
+                .doOnNext(bd -> log.info("Processing banking detail: {}", bd))
+                .map(entityMapper::dto2Entity)
+                .flatMap(details -> saveAddressIfPresent(details.getBankAddress())
+                        .doOnNext(address -> details.setBankAddressId(address.getId()))
+                        .doOnNext(details::setBankAddress)
+                        .doOnNext(it -> details.setProfileId(profileId))
+                        .then(Mono.just(details)))
+                .flatMap(bankingDetailsRepository::save)
+                .collectList();
     }
 }

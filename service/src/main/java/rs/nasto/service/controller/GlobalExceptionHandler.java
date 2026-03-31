@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.support.WebExchangeBindException;
+import org.springframework.web.server.ServerWebInputException;
 import rs.nasto.profile_service.model.ErrorResponse;
 import rs.nasto.profile_service.model.ValidationError;
 
@@ -48,4 +49,25 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
+
+    @ExceptionHandler(ServerWebInputException.class)
+    public ResponseEntity<ErrorResponse> handleServerWebInputException(ServerWebInputException ex) {
+        String detailedMessage = ex.getReason();
+
+        // Пытаемся достать корень проблемы из Jackson
+        if (ex.getCause() instanceof com.fasterxml.jackson.databind.JsonMappingException jme) {
+            detailedMessage = jme.getOriginalMessage();
+        }
+
+        ErrorResponse response = new ErrorResponse();
+        response.setTimestamp(OffsetDateTime.now());
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        response.setMessage("Malformed JSON: " + detailedMessage);
+
+        // Печатаем в консоль, чтобы ты точно увидел ошибку
+        ex.printStackTrace();
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
 }

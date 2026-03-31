@@ -37,10 +37,12 @@ public class UserProfileConsumer {
                             return Mono.empty();
                         }
 
-                        UUID userId = UUID.fromString(userIdObj.toString());
+                        UUID userId = UUID.fromString(payload.get("userId").toString());
+                        String email = (String) payload.get("email");
+                        String phoneNumber = (String) payload.get("phoneNumber");
 
                         // Вызываем сервис и возвращаем его результат в поток
-                        return profileService.createInitialProfile(userId)
+                        return profileService.createInitialProfile(userId, email, phoneNumber)
                                 .doOnSuccess(p -> log.info("Successfully processed userId: {}", userId))
                                 .onErrorResume(e -> {
                                     log.error("Failed to create profile: {}", e.getMessage());
@@ -51,6 +53,6 @@ public class UserProfileConsumer {
                         return Mono.empty();
                     }
                 })
-                .then(); // Сообщаем Spring Cloud Stream, что поток бесконечный и активный
+                .then();
     }
 }

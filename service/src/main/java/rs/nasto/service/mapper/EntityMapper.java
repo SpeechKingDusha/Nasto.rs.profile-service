@@ -1,11 +1,93 @@
 package rs.nasto.service.mapper;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import rs.nasto.domain.entity.AddressEntity;
+import rs.nasto.domain.entity.BankingDetailsEntity;
+import rs.nasto.domain.entity.ProfileDetailsEntity;
+import rs.nasto.domain.entity.ProfileEntity;
 import rs.nasto.domain.model.ProfileStatus;
+import rs.nasto.profile_service.model.*;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 @Mapper(componentModel = "spring", imports = {ProfileStatus.class, LocalDateTime.class})
 public interface EntityMapper {
 
+    // ---------- ProfileSubmissionDto (input from client) ----------
+    default ProfileDetailsEntity dto2Entity(ProfileSubmissionDto dto) {
+        if (dto == null || dto.getDetails() == null) return null;
+        return dto2Entity(dto.getDetails());
+    }
+
+    // ---------- ProfileDetails DTO ↔ ProfileDetailsEntity ----------
+    @Mapping(target = "profileId", ignore = true)      // set in service
+    @Mapping(target = "registeredAddressId", ignore = true)
+    @Mapping(target = "actualAddressId", ignore = true)
+    @Mapping(target = "residentialAddressId", ignore = true)
+    ProfileDetailsEntity dto2Entity(ProfileDetails details);
+
+    @Mapping(target = "profileId", ignore = true)
+    @Mapping(target = "registeredAddressId", ignore = true)
+    @Mapping(target = "actualAddressId", ignore = true)
+    @Mapping(target = "residentialAddressId", ignore = true)
+    @Mapping(target = "new", constant = "false")
+    ProfileDetailsEntity updateDetails(@MappingTarget ProfileDetailsEntity entity, ProfileDetails dto);
+
+    @Mapping(target = "nickname", source = "nickname")
+    @Mapping(target = "aboutMe", source = "aboutMe")
+    @Mapping(target = "statusMessage", source = "statusMessage")
+    @Mapping(target = "fullName", source = "fullName")
+    @Mapping(target = "shortName", source = "shortName")
+    @Mapping(target = "taxId", source = "taxId")
+    @Mapping(target = "registrationNumber", source = "registrationNumber")
+    @Mapping(target = "activityCode", source = "activityCode")
+    @Mapping(target = "email", source = "email")
+    @Mapping(target = "phone", source = "phone")
+    @Mapping(target = "legalForm", source = "legalForm")
+    @Mapping(target = "directorName", source = "directorName")
+    @Mapping(target = "ownerName", source = "ownerName")
+    @Mapping(target = "personalId", source = "personalId")
+    ProfileDetails entity2Dto(ProfileDetailsEntity entity);
+
+    // ---------- FullProfileDto (response) ----------
+    @Mapping(target = "profileId", source = "profile.profileId")
+    @Mapping(target = "createdAt", source = "profile.createdAt")
+    @Mapping(target = "updatedAt", source = "profile.updatedAt")
+    @Mapping(target = "accountType", source = "profile.accountType")
+    @Mapping(target = "email", source = "profile.email")
+    @Mapping(target = "phoneNumber", source = "profile.phoneNumber")
+    @Mapping(target = "details", source = "details")
+    @Mapping(target = "status", source = "profile.state")
+    // uses entity2Dto mapping
+    FullProfileDto entity2Dto(ProfileEntity profile, ProfileDetailsEntity details);
+
+
+    // ---------- Profile base mappings ----------
+    ProfileBaseDto entity2Dto(ProfileEntity profile);
+
+    ProfileEntity dto2Entity(ProfileBaseDto profile);
+
+    // ---------- Address mappings ----------
+    Address entity2Dto(AddressEntity address);
+
+    @Mapping(target = "id", ignore = true)
+    AddressEntity dto2Entity(Address address);
+
+    // ---------- Banking details mappings ----------
+    BankingDetails entity2Dto(BankingDetailsEntity bankingDetails);
+
+    BankingDetailsEntity dto2Entity(BankingDetails bankingDetails);
+
+    // ---------- Helpers for date conversion ----------
+    default OffsetDateTime mapTime(LocalDateTime dateTime) {
+        return dateTime == null ? null : dateTime.atOffset(ZoneOffset.UTC);
+    }
+
+    default LocalDateTime toLocal(OffsetDateTime offsetDateTime) {
+        return offsetDateTime == null ? null : offsetDateTime.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    }
 }
