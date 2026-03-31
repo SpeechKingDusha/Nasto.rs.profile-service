@@ -20,6 +20,7 @@ import java.util.UUID;
 public class BankingDetailsEntity implements Persistable<Long> {
 
     @Id
+    @Column("id")
     private Long id;
 
     @Column("profile_id")
@@ -31,11 +32,13 @@ public class BankingDetailsEntity implements Persistable<Long> {
     @Column("bank_address_id")
     private Long bankAddressId;
 
+    @Column("iban")
     private String iban;
 
     @Column("swift_bic")
     private String swiftBic;
 
+    @Column("currency")
     private String currency;
 
     @Column("account_holder_name")

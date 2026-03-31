@@ -62,6 +62,9 @@ public interface EntityMapper {
     @Mapping(target = "phoneNumber", source = "profile.phoneNumber")
     @Mapping(target = "details", source = "details")
     @Mapping(target = "status", source = "profile.state")
+//    @Mapping(target = "registeredAddressId", source = "details.registeredAddress.id")
+//    @Mapping(target = "actualAddressId", source = "details.actualAddress.id")
+//    @Mapping(target = "residentialAddressId", source = "details.residentialAddress.id")
     // uses entity2Dto mapping
     FullProfileDto entity2Dto(ProfileEntity profile, ProfileDetailsEntity details);
 

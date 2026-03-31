@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static jdk.dynalink.linker.support.Guards.isNull;
 import static rs.nasto.domain.model.AccountType.USER;
 import static rs.nasto.domain.model.ProfileStatus.NEW;
 import static rs.nasto.domain.model.ProfileStatus.PENDING;
@@ -80,12 +81,15 @@ public class ProfileService {
                         .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
                         .map(existingDetails -> entityMapper.updateDetails(existingDetails, request.getDetails()))
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getRegisteredAddress())
+                                .doOnNext(address -> updatedDetails.setRegisteredAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setRegisteredAddress)
                                 .then(Mono.just(updatedDetails)))
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getActualAddress())
+                                .doOnNext(address -> updatedDetails.setActualAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setActualAddress)
                                 .then(Mono.just(updatedDetails)))
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getResidentialAddress())
+                                .doOnNext(address -> updatedDetails.setResidentialAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setResidentialAddress)
                                 .then(Mono.just(updatedDetails)))
                         .flatMap(detailsRepository::save)
@@ -104,8 +108,46 @@ public class ProfileService {
                 .flatMap(profile ->
                         detailsRepository.findById(profileId)
                                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
-                                .map(details -> entityMapper.entity2Dto(profile, details))
-                );
+                                .flatMap(details -> {
+                                    Long id = details.getActualAddressId();
+                                    if (id == null) {
+                                        log.warn("ActualAddressId is null: {}",  profileId);
+                                        return Mono.just(details);
+                                    }
+                                    return addressRepository.findById(details.getActualAddressId())
+                                        .doOnNext(details::setActualAddress)
+                                        .then(Mono.just(details));}
+                                )
+                                .flatMap(details -> {
+                                    Long id = details.getRegisteredAddressId();
+                                    if (id == null) {
+                                        log.warn("RegisteredAddressId is null: {}",  profileId);
+                                        return Mono.just(details);
+                                    }
+                                    return addressRepository.findById(details.getRegisteredAddressId())
+                                            .doOnNext(details::setRegisteredAddress)
+                                            .then(Mono.just(details));}
+                                )
+                                .flatMap(details -> {
+                                    Long id = details.getResidentialAddressId();
+                                    if (id == null) {
+                                        log.warn("ResidentialAddressId is null: {}",  profileId);
+                                        return Mono.just(details);
+                                    }
+                                    return addressRepository.findById(details.getResidentialAddressId())
+                                            .doOnNext(details::setResidentialAddress)
+                                            .then(Mono.just(details));}
+                                )
+                                .flatMap(details -> bankingDetailsRepository.findAllByProfileId(profileId)
+                                        .flatMap(bankingDetails -> addressRepository.findById(bankingDetails.getBankAddressId())
+                                                .doOnNext(bankingDetails::setBankAddress)
+                                                .thenReturn(bankingDetails))
+                                                .collectList()
+                                .doOnNext(details::setBankingDetails)
+                                                .thenReturn(details)
+                                        )
+                                        .map(details -> entityMapper.entity2Dto(profile, details))
+                                );
     }
 
     private Mono<AddressEntity> saveAddressIfPresent(Address address) {
