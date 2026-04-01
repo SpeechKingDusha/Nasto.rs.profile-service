@@ -7,7 +7,7 @@ import rs.nasto.domain.entity.ProfileEntity;
 import java.util.UUID;
 
 @Repository
-public interface ProfileRepository extends R2dbcRepository<ProfileEntity, UUID> {
+public interface ProfileRepository extends R2dbcRepository<ProfileEntity, UUID>, CustomProfileRepository {
     // Здесь можно добавлять кастомные методы, например:
     // Flux<Profile> findByState(String state);
 }

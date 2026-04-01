@@ -37,21 +37,25 @@ paths:
           schema:
             type: string
             enum: [ USER, ORGANIZATION, SOLE_PROPRIETOR ]
+        - name: fullName
+          in: query
+          description: Поиск по ФИО или названию организации
+          schema: { type: string }
+        - name: taxId
+          in: query
+          description: Поиск по ИНН (точное совпадение)
+          schema: { type: string }
+        - name: email
+          in: query
+          description: Поиск по Email профиля
+          schema: { type: string }
       responses:
         '200':
-          description: Список профилей с пагинацией
+          description: Страница со списком профилей
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  content:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/FullProfileDto'
-                  totalPages: { type: integer, example: 5 }
-                  totalElements: { type: integer, example: 100 }
-                  last: { type: boolean, example: false }
+                $ref: '#/components/schemas/ProfilePageResponse'
 
   /profiles/{userId}:
     get:
@@ -321,6 +325,24 @@ components:
           properties:
             details:
               $ref: '#/components/schemas/ProfileDetails'
+
+    ProfilePageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/FullProfileDto'
+        totalElements:
+          type: integer
+          format: int64
+          example: 125
+        totalPages:
+          type: integer
+          example: 7
+        size: { type: integer, example: 20 }
+        number: { type: integer, example: 0 }
+        last: { type: boolean, example: false }
 
     # ---------- Ошибки ----------
     ErrorResponse:

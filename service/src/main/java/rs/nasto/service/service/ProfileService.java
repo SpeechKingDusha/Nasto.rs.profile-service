@@ -2,6 +2,9 @@ package rs.nasto.service.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -158,17 +161,36 @@ public class ProfileService {
                 .then(Mono.just(true));
     }
 
-    private Mono<Void> deleteAddressIfPresent(Long id) {
-        if (id == null) return Mono.empty();
-        return addressRepository.deleteById(id);
+    public Mono<ProfilePageResponse> getProfilesPage(int page, int size, String status, String accountType, String fullName, String taxId, String email) {
+        // Добавляем поддержку сортировки (например, по дате создания по умолчанию)
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
+        return Mono.zip(
+                // Передаем все 5 параметров: status, accountType, fullName, taxId, email
+                profileRepository.countByFilters(status, accountType, fullName, taxId, email),
+                profileRepository.findAllFull(status, accountType, fullName, taxId, email, pageable).collectList()
+        ).map(tuple -> {
+            Long totalElements = tuple.getT1();
+            List<ProfileEntity> entities = tuple.getT2();
+
+            List<FullProfileDto> dtos = entities.stream()
+                    .map(entityMapper::toFullProfileDto)
+                    .toList();
+
+            int totalPages = (int) Math.ceil((double) totalElements / size);
+
+            ProfilePageResponse response = new ProfilePageResponse();
+            response.setContent(dtos);
+            response.setTotalElements(totalElements);
+            response.setTotalPages(totalPages);
+            response.setSize(size);
+            response.setNumber(page);
+            response.setLast((page + 1) >= totalPages);
+
+            return response;
+        });
     }
 
-    private Mono<Void> deleteBankingDetailsIfPresent(Long id) {
-        if (id == null) return Mono.empty();
-        return bankingDetailsRepository.deleteById(id);
-
-    }
 
     private Mono<AddressEntity> saveAddressIfPresent(Address address) {
         if (address == null) return Mono.empty();

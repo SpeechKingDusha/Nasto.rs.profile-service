@@ -11,6 +11,8 @@ import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.data.annotation.Transient;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -42,6 +44,9 @@ public class ProfileEntity implements Persistable<UUID> {
     private String phoneNumber;
 
     @Transient
+    private ProfileDetailsEntity details;
+
+    @Transient
     @Builder.Default
     private boolean isNew = true;
 
@@ -54,4 +59,8 @@ public class ProfileEntity implements Persistable<UUID> {
     public boolean isNew() {
         return isNew;
     }
+
+    @Transient
+    @Builder.Default
+    private List<ImageEntity> images = new ArrayList<>();
 }

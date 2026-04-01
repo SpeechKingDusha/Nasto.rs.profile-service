@@ -22,7 +22,6 @@ public class ProfileDetailsEntity implements Persistable<UUID> {
     @Id
     @Column("profile_id")
     private UUID profileId;
-
     private String nickname;
     @Column("about_me")
     private String aboutMe;
