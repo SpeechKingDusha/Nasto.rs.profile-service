@@ -36,8 +36,9 @@ public class ProfileController implements ProfileApi, AdminActionsApi, UserActio
 
     @Override
     public Mono<ResponseEntity<Void>> profilesUserIdDelete(UUID userId, ServerWebExchange exchange) {
-        // TODO: implement
-        return ProfileApi.super.profilesUserIdDelete(userId, exchange);
+        return profileService.deleteById(userId)
+                .then()
+                .map(ResponseEntity::ok);
     }
 
     @Override

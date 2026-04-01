@@ -23,7 +23,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static jdk.dynalink.linker.support.Guards.isNull;
 import static rs.nasto.domain.model.AccountType.USER;
 import static rs.nasto.domain.model.ProfileStatus.NEW;
 import static rs.nasto.domain.model.ProfileStatus.PENDING;
@@ -109,45 +108,66 @@ public class ProfileService {
                         detailsRepository.findById(profileId)
                                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
                                 .flatMap(details -> {
-                                    Long id = details.getActualAddressId();
-                                    if (id == null) {
-                                        log.warn("ActualAddressId is null: {}",  profileId);
-                                        return Mono.just(details);
-                                    }
-                                    return addressRepository.findById(details.getActualAddressId())
-                                        .doOnNext(details::setActualAddress)
-                                        .then(Mono.just(details));}
+                                            Long id = details.getActualAddressId();
+                                            if (id == null) {
+                                                log.warn("ActualAddressId is null: {}", profileId);
+                                                return Mono.just(details);
+                                            }
+                                            return addressRepository.findById(details.getActualAddressId())
+                                                    .doOnNext(details::setActualAddress)
+                                                    .then(Mono.just(details));
+                                        }
                                 )
                                 .flatMap(details -> {
-                                    Long id = details.getRegisteredAddressId();
-                                    if (id == null) {
-                                        log.warn("RegisteredAddressId is null: {}",  profileId);
-                                        return Mono.just(details);
-                                    }
-                                    return addressRepository.findById(details.getRegisteredAddressId())
-                                            .doOnNext(details::setRegisteredAddress)
-                                            .then(Mono.just(details));}
+                                            Long id = details.getRegisteredAddressId();
+                                            if (id == null) {
+                                                log.warn("RegisteredAddressId is null: {}", profileId);
+                                                return Mono.just(details);
+                                            }
+                                            return addressRepository.findById(details.getRegisteredAddressId())
+                                                    .doOnNext(details::setRegisteredAddress)
+                                                    .then(Mono.just(details));
+                                        }
                                 )
                                 .flatMap(details -> {
-                                    Long id = details.getResidentialAddressId();
-                                    if (id == null) {
-                                        log.warn("ResidentialAddressId is null: {}",  profileId);
-                                        return Mono.just(details);
-                                    }
-                                    return addressRepository.findById(details.getResidentialAddressId())
-                                            .doOnNext(details::setResidentialAddress)
-                                            .then(Mono.just(details));}
+                                            Long id = details.getResidentialAddressId();
+                                            if (id == null) {
+                                                log.warn("ResidentialAddressId is null: {}", profileId);
+                                                return Mono.just(details);
+                                            }
+                                            return addressRepository.findById(details.getResidentialAddressId())
+                                                    .doOnNext(details::setResidentialAddress)
+                                                    .then(Mono.just(details));
+                                        }
                                 )
                                 .flatMap(details -> bankingDetailsRepository.findAllByProfileId(profileId)
                                         .flatMap(bankingDetails -> addressRepository.findById(bankingDetails.getBankAddressId())
                                                 .doOnNext(bankingDetails::setBankAddress)
                                                 .thenReturn(bankingDetails))
-                                                .collectList()
-                                .doOnNext(details::setBankingDetails)
-                                                .thenReturn(details)
-                                        )
-                                        .map(details -> entityMapper.entity2Dto(profile, details))
-                                );
+                                        .collectList()
+                                        .doOnNext(details::setBankingDetails)
+                                        .thenReturn(details)
+                                )
+                                .map(details -> entityMapper.entity2Dto(profile, details))
+                );
+    }
+
+    @Transactional
+    public Mono<Boolean> deleteById(UUID profileId) {
+        return profileRepository.deleteById(profileId)
+                .then(Mono.just(true));
+    }
+
+    private Mono<Void> deleteAddressIfPresent(Long id) {
+        if (id == null) return Mono.empty();
+        return addressRepository.deleteById(id);
+
+    }
+
+    private Mono<Void> deleteBankingDetailsIfPresent(Long id) {
+        if (id == null) return Mono.empty();
+        return bankingDetailsRepository.deleteById(id);
+
     }
 
     private Mono<AddressEntity> saveAddressIfPresent(Address address) {

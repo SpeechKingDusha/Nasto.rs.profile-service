@@ -51,6 +51,132 @@ databaseChangeLog:
               - column:
                   name: phone_number
                   type: VARCHAR(50)
+
+  # 2. Единая таблица деталей профиля (Single Table Inheritance)
+  - changeSet:
+      id: 20240326-3-profile-details
+      author: andrey.spichkin
+      changes:
+        - createTable:
+            tableName: profile_details
+            columns:
+              - column:
+                  name: profile_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+              # Поля UserProfileDetails
+              - column:
+                  name: nickname
+                  type: VARCHAR(100)
+              - column:
+                  name: about_me
+                  type: TEXT
+              - column:
+                  name: status_message
+                  type: VARCHAR(255)
+              # Поля BaseBusinessProfileDetails
+              - column:
+                  name: full_name
+                  type: VARCHAR(255)
+              - column:
+                  name: short_name
+                  type: VARCHAR(100)
+              - column:
+                  name: tax_id
+                  type: VARCHAR(50)
+              - column:
+                  name: registration_number
+                  type: VARCHAR(50)
+              - column:
+                  name: activity_code
+                  type: VARCHAR(20)
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
+                  name: phone
+                  type: VARCHAR(50)
+              # Связи с адресами
+              - column:
+                  name: registered_address_id
+                  type: BIGINT
+              - column:
+                  name: actual_address_id
+                  type: BIGINT
+              - column:
+                  name: residential_address_id
+                  type: BIGINT
+              # Специфика Organization
+              - column:
+                  name: legal_form
+                  type: VARCHAR(50)
+              - column:
+                  name: director_name
+                  type: VARCHAR(255)
+              # Специфика SoleProprietor
+              - column:
+                  name: owner_name
+                  type: VARCHAR(255)
+              - column:
+                  name: personal_id
+                  type: VARCHAR(50)
+
+  # 3. Банковские реквизиты (1:N к профилю)
+  - changeSet:
+      id: 20240326-4-banking-details
+      author: andrey.spichkin
+      changes:
+        - createTable:
+            tableName: banking_details
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: profile_id
+                  type: UUID
+              - column:
+                  name: bank_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bank_address_id
+                  type: BIGINT
+              - column:
+                  name: iban
+                  type: VARCHAR(34)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: swift_bic
+                  type: VARCHAR(11)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: currency
+                  type: VARCHAR(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_primary
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+              - column:
+                  name: account_holder_name
+                  type: VARCHAR(255)
+              - column:
+                  name: intermediary_bank_swift
+                  type: VARCHAR(11)
+              - column:
+                  name: payment_notes
+                  type: TEXT
+
   - changeSet:
       id: 20240326-2-addresses
       author: andrey.spichkin
@@ -100,155 +226,17 @@ databaseChangeLog:
               - column:
                   name: comment
                   type: TEXT
-
-  # 2. Единая таблица деталей профиля (Single Table Inheritance)
-  - changeSet:
-      id: 20240326-3-profile-details
-      author: andrey.spichkin
-      changes:
-        - createTable:
-            tableName: profile_details
-            columns:
               - column:
                   name: profile_id
                   type: UUID
                   constraints:
-                    primaryKey: true
-                    foreignKeyName: fk_details_profile
-                    referencedTableName: profiles
-                    referencedColumnNames: profile_id
-              # Поля UserProfileDetails
+                    nullable: true
               - column:
-                  name: nickname
-                  type: VARCHAR(100)
-              - column:
-                  name: about_me
-                  type: TEXT
-              - column:
-                  name: status_message
-                  type: VARCHAR(255)
-              # Поля BaseBusinessProfileDetails
-              - column:
-                  name: full_name
-                  type: VARCHAR(255)
-              - column:
-                  name: short_name
-                  type: VARCHAR(100)
-              - column:
-                  name: tax_id
-                  type: VARCHAR(50)
-              - column:
-                  name: registration_number
-                  type: VARCHAR(50)
-              - column:
-                  name: activity_code
-                  type: VARCHAR(20)
-              - column:
-                  name: email
-                  type: VARCHAR(255)
-              - column:
-                  name: phone
-                  type: VARCHAR(50)
-              # Связи с адресами
-              - column:
-                  name: registered_address_id
+                  name: banking_details_id
                   type: BIGINT
                   constraints:
-                    foreignKeyName: fk_details_reg_addr
-                    referencedTableName: addresses
-                    referencedColumnNames: id
-              - column:
-                  name: actual_address_id
-                  type: BIGINT
-                  constraints:
-                    foreignKeyName: fk_details_act_addr
-                    referencedTableName: addresses
-                    referencedColumnNames: id
-              - column:
-                  name: residential_address_id
-                  type: BIGINT
-                  constraints:
-                    foreignKeyName: fk_details_res_addr
-                    referencedTableName: addresses
-                    referencedColumnNames: id
-              # Специфика Organization
-              - column:
-                  name: legal_form
-                  type: VARCHAR(50)
-              - column:
-                  name: director_name
-                  type: VARCHAR(255)
-              # Специфика SoleProprietor
-              - column:
-                  name: owner_name
-                  type: VARCHAR(255)
-              - column:
-                  name: personal_id
-                  type: VARCHAR(50)
+                    nullable: true
 
-  # 3. Банковские реквизиты (1:N к профилю)
-  - changeSet:
-      id: 20240326-4-banking-details
-      author: andrey.spichkin
-      changes:
-        - createTable:
-            tableName: banking_details
-            columns:
-              - column:
-                  name: id
-                  type: BIGINT
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: profile_id
-                  type: UUID
-                  constraints:
-                    nullable: false
-                    foreignKeyName: fk_banking_profile
-                    referencedTableName: profile_details
-                    referencedColumnNames: profile_id
-              - column:
-                  name: bank_name
-                  type: VARCHAR(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: bank_address_id
-                  type: BIGINT
-                  constraints:
-                    foreignKeyName: fk_banking_addr
-                    referencedTableName: addresses
-                    referencedColumnNames: id
-              - column:
-                  name: iban
-                  type: VARCHAR(34)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: swift_bic
-                  type: VARCHAR(11)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: currency
-                  type: VARCHAR(3)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: is_primary
-                  type: BOOLEAN
-                  defaultValueBoolean: true
-              - column:
-                  name: account_holder_name
-                  type: VARCHAR(255)
-              - column:
-                  name: intermediary_bank_swift
-                  type: VARCHAR(11)
-              - column:
-                  name: payment_notes
-                  type: TEXT
   # 4. Универсальная таблица для хранения URL изображений
   - changeSet:
       id: 20240326-5-entity-images
@@ -270,10 +258,6 @@ databaseChangeLog:
                   remarks: "ID профиля или другой сущности"
                   constraints:
                     nullable: false
-                    # Если фото всегда только у профилей, можно раскомментировать FK:
-                    # foreignKeyName: fk_images_profile
-                    # referencedTableName: profiles
-                    # referencedColumnNames: profile_id
               - column:
                   name: owner_type
                   type: VARCHAR(50)
@@ -327,9 +311,6 @@ databaseChangeLog:
             columns:
               - column:
                   name: tax_id
-            # Чтобы индекс не ругался на множество NULL у обычных пользователей (account_type=USER),
-            # в Postgres можно было бы добавить condition, но для универсальности
-            # обычно полагаются на то, что NULL в уникальном индексе не считаются дубликатами.
 
         # Уникальный индекс для регистрационного номера (Matični broj)
         - createIndex:
@@ -347,3 +328,93 @@ databaseChangeLog:
             columns:
               - column:
                   name: email
+
+  - changeSet:
+      id: 20240326-10-profile-to-details
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: profile_details
+            baseColumnNames: profile_id
+            referencedTableName: profiles
+            referencedColumnNames: profile_id
+            onDelete: CASCADE
+            constraintName: fk_details_profile_cascade
+
+  - changeSet:
+      id: 20240326-11-details-to-addr-nullable
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: profile_details
+            baseColumnNames: registered_address_id
+            referencedTableName: addresses
+            referencedColumnNames: id
+            onDelete: SET NULL
+            constraintName: fk_details_reg_addr_set_null
+
+  - changeSet:
+      id: 20240326-12-addr-to-profile-cascade
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: addresses
+            baseColumnNames: profile_id
+            referencedTableName: profile_details
+            referencedColumnNames: profile_id
+            onDelete: CASCADE
+            constraintName: fk_addr_profile_cascade
+
+  - changeSet:
+      id: 20240326-13-banking-to-addr-nullable
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: banking_details
+            baseColumnNames: bank_address_id
+            referencedTableName: addresses
+            referencedColumnNames: id
+            onDelete: SET NULL
+            constraintName: fk_banking_addr_set_null
+
+  - changeSet:
+      id: 20240326-14-addr-to-banking-cascade
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: addresses
+            baseColumnNames: banking_details_id
+            referencedTableName: banking_details
+            referencedColumnNames: id
+            onDelete: CASCADE
+            constraintName: fk_addr_banking_cascade
+
+  - changeSet:
+      id: 20240326-5-add-constraints
+      author: andrey.spichkin
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: profile_details
+            baseColumnNames: profile_id
+            referencedTableName: profiles
+            referencedColumnNames: profile_id
+            constraintName: fk_details_profile
+            onDelete: CASCADE
+
+        # Связь Детали -> Адрес (Читаем адрес из профиля)
+        - addForeignKeyConstraint:
+            baseTableName: profile_details
+            baseColumnNames: registered_address_id
+            referencedTableName: addresses
+            referencedColumnNames: id
+            constraintName: fk_details_reg_addr
+            onDelete: SET NULL
+
+        # Связь Адрес -> Профиль (Удаляем адрес вместе с профилем)
+        - addForeignKeyConstraint:
+            baseTableName: addresses
+            baseColumnNames: profile_id
+            referencedTableName: profile_details
+            referencedColumnNames: profile_id
+            constraintName: fk_addr_profile
+            onDelete: CASCADE
