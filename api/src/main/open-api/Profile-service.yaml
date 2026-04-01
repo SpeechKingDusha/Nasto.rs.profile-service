@@ -71,18 +71,6 @@ paths:
                 $ref: '#/components/schemas/FullProfileDto'
         '404': { description: Профиль не существует }
 
-    delete:
-      summary: Удалить профиль пользователя (каскадное удаление)
-      tags: [ Profile ]
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '204': { description: Профиль и все связанные данные удалены }
-        '404': { description: Профиль не найден }
-
   /profiles/{userId}/submit:
     post:
       summary: Первичное заполнение профиля

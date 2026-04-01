@@ -55,4 +55,37 @@ public class UserProfileConsumer {
                 })
                 .then();
     }
+
+    /**
+     * Слушает событие удаления пользователя.
+     */
+    @Bean
+    public Function<Flux<Map<String, Object>>, Mono<Void>> consumeUserDeleted() {
+        return flux -> flux
+                .flatMap(payload -> {
+                    log.info("Processing deletion event from RabbitMQ: {}", payload);
+                    try {
+                        Object userIdObj = payload.get("userId");
+                        if (userIdObj == null) {
+                            log.error("Deletion payload missing userId: {}", payload);
+                            return Mono.empty();
+                        }
+
+                        UUID userId = UUID.fromString(userIdObj.toString());
+
+                        // Вызываем метод удаления в сервисе
+                        return profileService.deleteById(userId)
+                                .doOnSuccess(v -> log.info("Successfully deleted profile for userId: {}", userId))
+                                .onErrorResume(e -> {
+                                    log.error("Failed to delete profile {}: {}", userId, e.getMessage());
+                                    return Mono.empty();
+                                });
+                    } catch (Exception e) {
+                        log.error("Error parsing deletion payload: {}", e.getMessage());
+                        return Mono.empty();
+                    }
+                })
+                .then();
+    }
+
 }

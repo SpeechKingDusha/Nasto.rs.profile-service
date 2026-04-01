@@ -22,22 +22,31 @@ spring:
 
   cloud:
     function:
-      definition: consumeUserRegistered
+      definition: consumeUserRegistered;consumeUserDeleted
     stream:
       bindings:
         consumeUserRegistered-in-0:
           destination: user-registered-exchange
           group: user.registration.profile.queue
           content-type: application/json
+        # Новая привязка для удаления
+        consumeUserDeleted-in-0:
+          destination: user-deleted-exchange
+          group: user.deletion.profile.queue
+          content-type: application/json
       rabbit:
-        # ВАЖНО: Настройки конкретного канала (binding)
         bindings:
           consumeUserRegistered-in-0:
             consumer:
               queueNameGroupOnly: true
               bindingRoutingKey: user-registered-routing-key
               exchangeType: topic
-        # ВАЖНО: Общие настройки подключения (binder)
+          # Настройки для канала удаления
+          consumeUserDeleted-in-0:
+            consumer:
+              queueNameGroupOnly: true
+              bindingRoutingKey: user-deleted-routing-key
+              exchangeType: topic
         binder:
           host: localhost
           port: 5673
