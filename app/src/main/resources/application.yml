@@ -22,36 +22,42 @@ spring:
 
   cloud:
     function:
-      definition: consumeUserRegistered;consumeUserDeleted
+      # Регистрируем три функции: регистрация, логическое и физическое удаление
+      definition: consumeUserRegistered;consumeUserLogicalDeleted;consumeUserPhysicalDeleted
     stream:
       bindings:
         consumeUserRegistered-in-0:
-          destination: user-registered-exchange
+          destination: user-registration-exchange
           group: user.registration.profile.queue
-          content-type: application/json
-        # Новая привязка для удаления
-        consumeUserDeleted-in-0:
+
+        # Биндинг для логического удаления (одиночный ID)
+        consumeUserLogicalDeleted-in-0:
           destination: user-deleted-exchange
-          group: user.deletion.profile.queue
-          content-type: application/json
+          group: user.logical-deletion.profile.queue
+
+        # Биндинг для физического удаления (список ID)
+        consumeUserPhysicalDeleted-in-0:
+          destination: user-deleted-exchange
+          group: user.physical-deletion.profile.queue
+
       rabbit:
         bindings:
           consumeUserRegistered-in-0:
             consumer:
               queueNameGroupOnly: true
-              bindingRoutingKey: user-registered-routing-key
-              exchangeType: topic
-          # Настройки для канала удаления
-          consumeUserDeleted-in-0:
+              bindingRoutingKey: user.registered
+
+          consumeUserLogicalDeleted-in-0:
             consumer:
               queueNameGroupOnly: true
-              bindingRoutingKey: user-deleted-routing-key
-              exchangeType: topic
-        binder:
-          host: localhost
-          port: 5673
-          username: guest
-          password: guest
+              # Слушаем только логические удаления
+              bindingRoutingKey: user.deleted.logical
+
+          consumeUserPhysicalDeleted-in-0:
+            consumer:
+              queueNameGroupOnly: true
+              # Слушаем только физические удаления (пачки ID)
+              bindingRoutingKey: user.deleted.physical
 
   security:
     oauth2:

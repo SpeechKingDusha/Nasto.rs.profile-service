@@ -31,7 +31,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [ NEW, PENDING, APPROVED, REJECTED ]
+            enum: [ NEW, PENDING, APPROVED, REJECTED, DELETED, BLOCKED ]
         - name: accountType
           in: query
           schema:
@@ -56,6 +56,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfilePageResponse'
+        '401':
+          description: Не авторизован (отсутствует или невалидный токен)
+        '403':
+          description: Доступ запрещен (недостаточно прав/ролей)
 
   /profiles/{userId}:
     get:
@@ -105,38 +109,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
-  /profiles/{userId}/status:
-    patch:
-      summary: Изменение статуса профиля (админ)
-      tags: [ Admin ]
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ status ]
-              properties:
-                status:
-                  type: string
-                  enum: [ APPROVED, REJECTED ]
-                rejectionReason:
-                  type: string
-      responses:
-        '200':
-          description: Статус обновлён
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FullProfileDto'
-        '400': { description: Некорректный запрос }
-        '404': { description: Профиль не найден }
 
 components:
   schemas:
@@ -238,7 +210,7 @@ components:
           type: string
         status:
           type: string
-          enum: [ NEW, PENDING, APPROVED, REJECTED ]
+          enum: [ NEW, PENDING, APPROVED, REJECTED, DELETED, BLOCKED ]
           default: NEW
         createdAt:
           type: string

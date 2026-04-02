@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 @Mapper(componentModel = "spring", imports = {ProfileStatus.class, LocalDateTime.class})
 public interface EntityMapper {
 
-    // ---------- ProfileDetails DTO ↔ ProfileDetailsEntity ----------
     @Mapping(target = "profileId", ignore = true)      // set in service
     @Mapping(target = "registeredAddressId", ignore = true)
     @Mapping(target = "actualAddressId", ignore = true)
@@ -49,7 +48,6 @@ public interface EntityMapper {
     @Mapping(target = "personalId", source = "personalId")
     ProfileDetails entity2Dto(ProfileDetailsEntity entity);
 
-    // ---------- FullProfileDto (response) ----------
     @Mapping(target = "profileId", source = "profile.profileId")
     @Mapping(target = "createdAt", source = "profile.createdAt")
     @Mapping(target = "updatedAt", source = "profile.updatedAt")
@@ -60,7 +58,6 @@ public interface EntityMapper {
     @Mapping(target = "status", source = "profile.state")
     @Mapping(target = "accountId", ignore = true)
     @Mapping(target = "imageUrls", source = "profile.images")
-    // uses entity2Dto mapping
     FullProfileDto entity2Dto(ProfileEntity profile, ProfileDetailsEntity details);
 
     @Mapping(target = "status", source = "profile.state")
@@ -69,7 +66,6 @@ public interface EntityMapper {
     @Mapping(target = "accountId", ignore = true)
     FullProfileDto toFullProfileDto(ProfileEntity profile);
 
-    // ---------- Profile base mappings ----------
     @Mapping(target = "status", source = "state")
     @Mapping(target = "imageUrls", source = "images")
     @Mapping(target = "accountId", ignore = true)
@@ -78,15 +74,14 @@ public interface EntityMapper {
     @Mapping(target = "state", source = "status")
     @Mapping(target = "details", ignore = true)
     @Mapping(target = "images", ignore = true)
+    @Mapping(target = "isNew", ignore = true)
     ProfileEntity dto2Entity(ProfileBaseDto profile);
 
-    // ---------- Address mappings ----------
     Address entity2Dto(AddressEntity address);
 
     @Mapping(target = "id", ignore = true)
     AddressEntity dto2Entity(Address address);
 
-    // ---------- Banking details mappings ----------
     BankingDetails entity2Dto(BankingDetailsEntity bankingDetails);
 
     @Mapping(target = "id", ignore = true)
@@ -94,7 +89,6 @@ public interface EntityMapper {
     @Mapping(target = "bankAddressId", ignore = true)
     BankingDetailsEntity dto2Entity(BankingDetails bankingDetails);
 
-    // ---------- Helpers for date conversion ----------
     default OffsetDateTime mapTime(LocalDateTime dateTime) {
         return dateTime == null ? null : dateTime.atOffset(ZoneOffset.UTC);
     }
@@ -124,7 +118,6 @@ public interface EntityMapper {
                 .collect(Collectors.toList());
     }
 
-    // ---------- ProfileSubmissionDto (input from client) ----------
     default ProfileDetailsEntity dto2Entity(ProfileSubmissionDto dto) {
         if (dto == null || dto.getDetails() == null) return null;
         return dto2Entity(dto.getDetails());

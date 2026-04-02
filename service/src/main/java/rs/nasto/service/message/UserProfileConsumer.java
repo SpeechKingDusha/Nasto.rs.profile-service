@@ -8,6 +8,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import rs.nasto.service.service.ProfileService;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -21,71 +22,54 @@ public class UserProfileConsumer {
     private final ProfileService profileService;
 
     /**
-     * Слушает событие регистрации пользователя из Auth сервиса.
-     * Название бина должно быть в spring.cloud.stream.function.definition.
+     * Регистрация (без изменений в логике, но чище код)
      */
     @Bean
-    public Function<Flux<Map<String, Object>>, Mono<Void>> consumeUserRegistered() {
+    public Consumer<Flux<Map<String, Object>>> consumeUserRegistered() {
         return flux -> flux
                 .flatMap(payload -> {
-                    log.info("Processing event from RabbitMQ: {}", payload);
-                    try {
-                        // Извлекаем userId
-                        Object userIdObj = payload.get("userId");
-                        if (userIdObj == null) {
-                            log.error("Payload missing userId: {}", payload);
-                            return Mono.empty();
-                        }
+                    log.info("Processing registration: {}", payload);
+                    UUID userId = UUID.fromString(payload.get("userId").toString());
+                    String email = (String) payload.get("email");
+                    String phoneNumber = (String) payload.get("phoneNumber");
 
-                        UUID userId = UUID.fromString(payload.get("userId").toString());
-                        String email = (String) payload.get("email");
-                        String phoneNumber = (String) payload.get("phoneNumber");
-
-                        // Вызываем сервис и возвращаем его результат в поток
-                        return profileService.createInitialProfile(userId, email, phoneNumber)
-                                .doOnSuccess(p -> log.info("Successfully processed userId: {}", userId))
-                                .onErrorResume(e -> {
-                                    log.error("Failed to create profile: {}", e.getMessage());
-                                    return Mono.empty();
-                                });
-                    } catch (Exception e) {
-                        log.error("Critical error parsing payload: {}", e.getMessage());
-                        return Mono.empty();
-                    }
+                    return profileService.createInitialProfile(userId, email, phoneNumber)
+                            .onErrorResume(e -> Mono.empty());
                 })
-                .then();
+                .subscribe();
     }
 
     /**
-     * Слушает событие удаления пользователя.
+     * ЛОГИЧЕСКОЕ удаление (одиночный ID)
      */
     @Bean
-    public Function<Flux<Map<String, Object>>, Mono<Void>> consumeUserDeleted() {
+    public Consumer<Flux<Map<String, Object>>> consumeUserLogicalDeleted() {
         return flux -> flux
                 .flatMap(payload -> {
-                    log.info("Processing deletion event from RabbitMQ: {}", payload);
-                    try {
-                        Object userIdObj = payload.get("userId");
-                        if (userIdObj == null) {
-                            log.error("Deletion payload missing userId: {}", payload);
-                            return Mono.empty();
-                        }
-
-                        UUID userId = UUID.fromString(userIdObj.toString());
-
-                        // Вызываем метод удаления в сервисе
-                        return profileService.deleteById(userId)
-                                .doOnSuccess(v -> log.info("Successfully deleted profile for userId: {}", userId))
-                                .onErrorResume(e -> {
-                                    log.error("Failed to delete profile {}: {}", userId, e.getMessage());
-                                    return Mono.empty();
-                                });
-                    } catch (Exception e) {
-                        log.error("Error parsing deletion payload: {}", e.getMessage());
-                        return Mono.empty();
-                    }
+                    UUID userId = UUID.fromString(payload.get("userId").toString());
+                    log.info("Logical delete for: {}", userId);
+                    return profileService.logicalDeleteById(userId)
+                            .onErrorResume(e -> Mono.empty());
                 })
-                .then();
+                .subscribe();
     }
 
+    /**
+     * ФИЗИЧЕСКОЕ удаление (список ID)
+     */
+    @Bean
+    public Consumer<Flux<Map<String, Object>>> consumeUserPhysicalDeleted() {
+        return flux -> flux
+                .flatMap(payload -> {
+                    List<String> userIds = (List<String>) payload.get("userIds");
+                    log.info("Physical delete for {} users", userIds.size());
+
+                    return Flux.fromIterable(userIds)
+                            .map(UUID::fromString)
+                            .flatMap(profileService::deleteById) // Физическое удаление из БД
+                            .then()
+                            .onErrorResume(e -> Mono.empty());
+                })
+                .subscribe();
+    }
 }

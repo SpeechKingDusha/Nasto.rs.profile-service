@@ -19,6 +19,9 @@ dependencies {
     // База и Web
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
+    // Безопасность и проверка токенов/ролей
+    implementation("org.springframework.boot:spring-boot-starter-security")
+
 
     // MapStruct + Lombok (Порядок важен!)
     implementation("org.mapstruct:mapstruct:1.5.5.Final")

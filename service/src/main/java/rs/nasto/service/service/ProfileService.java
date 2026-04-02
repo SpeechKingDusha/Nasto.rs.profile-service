@@ -15,20 +15,22 @@ import rs.nasto.domain.entity.AddressEntity;
 import rs.nasto.domain.entity.BankingDetailsEntity;
 import rs.nasto.domain.entity.ProfileDetailsEntity;
 import rs.nasto.domain.entity.ProfileEntity;
+import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.domain.repository.AddressRepository;
 import rs.nasto.domain.repository.BankingDetailsRepository;
 import rs.nasto.domain.repository.ProfileDetailsRepository;
 import rs.nasto.domain.repository.ProfileRepository;
 import rs.nasto.profile_service.model.*;
+import rs.nasto.service.controller.exception.ProfileNotFoundException;
 import rs.nasto.service.mapper.EntityMapper;
+import rs.nasto.service.message.ProfileEventPublisher;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import static rs.nasto.domain.model.AccountType.USER;
-import static rs.nasto.domain.model.ProfileStatus.NEW;
-import static rs.nasto.domain.model.ProfileStatus.PENDING;
+import static rs.nasto.domain.model.ProfileStatus.*;
 
 @Slf4j
 @Service
@@ -40,6 +42,7 @@ public class ProfileService {
     private final AddressRepository addressRepository;
     private final BankingDetailsRepository bankingDetailsRepository;
     private final EntityMapper entityMapper;
+    private final ProfileEventPublisher eventPublisher;
 
     public Mono<ProfileBaseDto> createInitialProfile(UUID profileId, String email, String phoneNumber) {
         return profileRepository.findById(profileId)
@@ -85,20 +88,26 @@ public class ProfileService {
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getRegisteredAddress())
                                 .doOnNext(address -> updatedDetails.setRegisteredAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setRegisteredAddress)
-                                .then(Mono.just(updatedDetails)))
+                                .thenReturn(updatedDetails)
+                        )
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getActualAddress())
                                 .doOnNext(address -> updatedDetails.setActualAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setActualAddress)
-                                .then(Mono.just(updatedDetails)))
+                                .thenReturn(updatedDetails)
+                        )
                         .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getResidentialAddress())
                                 .doOnNext(address -> updatedDetails.setResidentialAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setResidentialAddress)
-                                .then(Mono.just(updatedDetails)))
+                                .thenReturn(updatedDetails)
                         .flatMap(detailsRepository::save)
+                        )
                         .flatMap(savedDetails ->
                                 saveBankingDetails(request.getDetails().getBankingDetails(), savedDetails.getProfileId())
                                         .doOnNext(savedDetails::setBankingDetails)
-                                        .then(Mono.just(savedDetails))
+                                        .thenReturn(savedDetails)
+                        )
+                        .flatMap(savedDetails -> eventPublisher.publishProfilePending(profileId)
+                        .thenReturn(savedDetails)
                         )
                         .map(savedDetails -> entityMapper.entity2Dto(profile, savedDetails))
                 );
@@ -156,17 +165,35 @@ public class ProfileService {
     }
 
     @Transactional
+    public Mono<Boolean> changeStatus(UUID profileId, ProfileStatus status) {
+        return profileRepository.findById(profileId)
+                .switchIfEmpty(Mono.error(new ProfileNotFoundException("Profile not found: " + profileId)))
+                .map(profile -> {
+                    profile.setNew(false);
+                    profile.setState(status.getProfileStatus());
+                    return profile;
+                })
+                .flatMap(profileRepository::save)
+                .then(Mono.just(true))
+                .doOnError(e -> log.error("Error updating profile status: {}", e.getMessage()))
+                .onErrorReturn(false);
+    }
+
+    @Transactional
+    public Mono<Boolean> logicalDeleteById(UUID profileId) {
+        return changeStatus(profileId, DELETED);
+    }
+
+    @Transactional
     public Mono<Boolean> deleteById(UUID profileId) {
         return profileRepository.deleteById(profileId)
                 .then(Mono.just(true));
     }
 
     public Mono<ProfilePageResponse> getProfilesPage(int page, int size, String status, String accountType, String fullName, String taxId, String email) {
-        // Добавляем поддержку сортировки (например, по дате создания по умолчанию)
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         return Mono.zip(
-                // Передаем все 5 параметров: status, accountType, fullName, taxId, email
                 profileRepository.countByFilters(status, accountType, fullName, taxId, email),
                 profileRepository.findAllFull(status, accountType, fullName, taxId, email, pageable).collectList()
         ).map(tuple -> {
