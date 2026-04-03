@@ -66,6 +66,16 @@ spring:
           # Твой секретный ключ из Auth
           secret-key: "your-very-secure-and-long-secret-key-for-onpulse-auth-2026"
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # password: ${REDIS_PASSWORD:} # Если пароль не задан в docker run, оставь пустым
+      connect-timeout: 2s
+      client-type: lettuce # По умолчанию для WebFlux используется неблокирующий Lettuce
+      lettuce:
+        shutdown-timeout: 100ms
+
 server:
   port: 8086
   error:

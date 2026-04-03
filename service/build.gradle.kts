@@ -21,6 +21,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     // Безопасность и проверка токенов/ролей
     implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
 
 
     // MapStruct + Lombok (Порядок важен!)
