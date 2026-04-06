@@ -40,6 +40,10 @@ spring:
           destination: user-deleted-exchange
           group: user.physical-deletion.profile.queue
 
+        profilePending-out-0:
+          destination: profile-pending-topic  # Это имя Exchange в RabbitMQ
+          content-type: application/json
+
       rabbit:
         bindings:
           consumeUserRegistered-in-0:
@@ -58,6 +62,11 @@ spring:
               queueNameGroupOnly: true
               # Слушаем только физические удаления (пачки ID)
               bindingRoutingKey: user.deleted.physical
+
+          profilePending-out-0:
+            producer:
+              exchangeType: topic      # Создаем топик-обменник
+              routingKeyExpression: '''profile.pending''' # Ключ маршрутизации
 
   security:
     oauth2:

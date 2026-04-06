@@ -57,10 +57,10 @@ public class VerificationService {
                 });
     }
 
-    public Mono<Boolean> verifyCode(ProfileBaseDto profile, UUID userId, String userInput) {
-        return Mono
-                .just(profile)
-                .map(mapper::dto2Entity)
+    @Transactional
+    public Mono<Boolean> verifyCode(UUID userId, String userInput) {
+        return profileRepository.findById(userId)
+                .doOnNext(pe -> pe.setNew(false))
                 .flatMap(pe -> redisTemplate.opsForValue().get("auth:code:" + pe.getId())
                         .flatMap(state -> activateProfileIfNeed(state, userInput, pe))
                         .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.GONE, "Код истек или неверный")))

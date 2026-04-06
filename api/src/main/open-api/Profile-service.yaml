@@ -369,7 +369,7 @@ components:
 
     VerifyRequest:
       type: object
-      required: [ profile, userId, userInput ]
+      required: [userId, userInput ]
       properties:
         userId:
           type: string
@@ -379,8 +379,6 @@ components:
           minLength: 8
           maxLength: 8
           example: "12345678"
-        profile:
-          $ref: '#/components/schemas/ProfileBaseDto'
 
     # ---------- Ошибки ----------
     ErrorResponse:

@@ -95,6 +95,10 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, 
 
     @Override
     public Mono<ResponseEntity<Boolean>> verifyCode(Mono<VerifyRequest> verifyRequest, ServerWebExchange exchange) {
-        return VerificationApi.super.verifyCode(verifyRequest, exchange);
+        return verifyRequest
+                .flatMap(request ->  verificationService.verifyCode(
+                        request.getUserId(),
+                        request.getUserInput()))
+                .map(ResponseEntity::ok);
     }
 }
