@@ -41,6 +41,7 @@ public class ProfileService {
     private final ProfileDetailsRepository detailsRepository;
     private final AddressRepository addressRepository;
     private final BankingDetailsRepository bankingDetailsRepository;
+    private final VerificationService verificationService;
     private final EntityMapper entityMapper;
     private final ProfileEventPublisher eventPublisher;
 
@@ -99,15 +100,20 @@ public class ProfileService {
                                 .doOnNext(address -> updatedDetails.setResidentialAddressId(address.getId()))
                                 .doOnNext(updatedDetails::setResidentialAddress)
                                 .thenReturn(updatedDetails)
-                        .flatMap(detailsRepository::save)
+                                .flatMap(detailsRepository::save)
                         )
                         .flatMap(savedDetails ->
                                 saveBankingDetails(request.getDetails().getBankingDetails(), savedDetails.getProfileId())
                                         .doOnNext(savedDetails::setBankingDetails)
                                         .thenReturn(savedDetails)
                         )
-                        .flatMap(savedDetails -> eventPublisher.publishProfilePending(profileId)
-                        .thenReturn(savedDetails)
+                        .flatMap(savedDetails ->
+                                // Запускаем параллельно отправку события и генерацию кода для Redis
+                                Mono.when(
+                                        eventPublisher.publishProfilePending(profileId),
+                                        verificationService.generateCode()
+                                                .flatMap(code -> verificationService.saveCode(profileId.toString(), code))
+                                ).thenReturn(savedDetails)
                         )
                         .map(savedDetails -> entityMapper.entity2Dto(profile, savedDetails))
                 );

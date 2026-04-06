@@ -110,9 +110,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /verification/verify:
+    post:
+      tags: [Verification]
+      summary: Проверить код и активировать профиль
+      description: |
+        Сверяет переданный код с кодом из Redis. 
+        У пользователя есть **3 попытки**. 
+        Если код совпал — профиль переходит в статус ACTIVE, а код удаляется.
+        Если попытки исчерпаны — код удаляется.
+      operationId: verifyCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Успешная активация
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        '410':
+          description: Код просрочен (TTL вышел) или попытки исчерпаны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /verification/time-left/{userId}:
+    get:
+      tags: [Verification]
+      summary: Узнать оставшееся время жизни кода
+      description: Возвращает TTL ключа из Redis в секундах.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Время в секундах (0, если код не найден)
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int64
+                example: 299
+
 components:
   schemas:
-    # ---------- Адрес ----------
     Address:
       type: object
       description: Детализированный адресный объект
@@ -153,7 +205,6 @@ components:
           type: string
           example: Вход со двора, код 123
 
-    # ---------- Банковские реквизиты ----------
     BankingDetails:
       type: object
       description: Банковские реквизиты расчётного счёта
@@ -189,10 +240,11 @@ components:
           type: boolean
           default: true
 
-    # ---------- Базовая информация профиля ----------
     ProfileBaseDto:
       type: object
-      required: [ accountType ]
+      required:
+        - accountType
+        - profileId
       properties:
         profileId:
           type: string
@@ -210,7 +262,7 @@ components:
           type: string
         status:
           type: string
-          enum: [ NEW, PENDING, APPROVED, REJECTED, DELETED, BLOCKED ]
+          enum: [ NEW, PENDING, APPROVED,ACTIVE, REJECTED, DELETED, BLOCKED ]
           default: NEW
         createdAt:
           type: string
@@ -225,7 +277,6 @@ components:
             type: string
             format: uri
 
-    # ---------- Единый объект деталей (объединяет все типы) ----------
     ProfileDetails:
       type: object
       description: |
@@ -315,6 +366,21 @@ components:
         size: { type: integer, example: 20 }
         number: { type: integer, example: 0 }
         last: { type: boolean, example: false }
+
+    VerifyRequest:
+      type: object
+      required: [ profile, userId, userInput ]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        userInput:
+          type: string
+          minLength: 8
+          maxLength: 8
+          example: "12345678"
+        profile:
+          $ref: '#/components/schemas/ProfileBaseDto'
 
     # ---------- Ошибки ----------
     ErrorResponse:

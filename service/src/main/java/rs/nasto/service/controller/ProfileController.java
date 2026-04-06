@@ -2,6 +2,7 @@ package rs.nasto.service.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j; // 1. Импорт логгера
+import org.springframework.boot.autoconfigure.security.saml2.Saml2RelyingPartyProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ServerWebExchange;
@@ -10,19 +11,23 @@ import reactor.core.publisher.Mono;
 import rs.nasto.profile_service.api.AdminApi;
 import rs.nasto.profile_service.api.ProfileApi;
 import rs.nasto.profile_service.api.UserActionsApi;
+import rs.nasto.profile_service.api.VerificationApi;
 import rs.nasto.profile_service.model.FullProfileDto;
 import rs.nasto.profile_service.model.ProfilePageResponse;
 import rs.nasto.profile_service.model.ProfileSubmissionDto;
+import rs.nasto.profile_service.model.VerifyRequest;
 import rs.nasto.service.service.ProfileService;
+import rs.nasto.service.service.VerificationService;
 
 import java.util.UUID;
 
-@Slf4j // 2. Аннотация для автоматического создания поля log
+@Slf4j
 @RestController
 @RequiredArgsConstructor
-public class ProfileController implements ProfileApi, AdminApi, UserActionsApi {
+public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, VerificationApi {
 
     private final ProfileService profileService;
+    private final VerificationService verificationService;
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
@@ -80,5 +85,16 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi {
                     log.warn("Profile not found for user: {}", userId);
                     return Mono.empty();
                 }));
+    }
+
+    @Override
+    public Mono<ResponseEntity<Long>> verificationTimeLeftUserIdGet(UUID userId, ServerWebExchange exchange) {
+        return verificationService.getRemainingTime(userId)
+                .map(ResponseEntity::ok);
+    }
+
+    @Override
+    public Mono<ResponseEntity<Boolean>> verifyCode(Mono<VerifyRequest> verifyRequest, ServerWebExchange exchange) {
+        return VerificationApi.super.verifyCode(verifyRequest, exchange);
     }
 }
