@@ -19,7 +19,7 @@ public class ProfileEventPublisher {
     /**
      * Отправляет событие о том, что профиль заполнен и ожидает активации (модерации).
      */
-    public Mono<Void> publishProfilePending(UUID userId) {
+    public Mono<Void> publishProfilePending(UUID userId, String code) {
         return Mono.fromRunnable(() -> {
             log.info("Publishing profile pending event for userId: {}", userId);
 
@@ -27,6 +27,7 @@ public class ProfileEventPublisher {
             Map<String, Object> payload = Map.of(
                     "userId", userId.toString(),
                     "status", "PENDING",
+                    "code", code,
                     "timestamp", java.time.Instant.now().toString()
             );
 

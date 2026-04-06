@@ -11,8 +11,8 @@ import reactor.core.publisher.Mono;
 import rs.nasto.domain.dto.VerificationState;
 import rs.nasto.domain.entity.ProfileEntity;
 import rs.nasto.domain.repository.ProfileRepository;
-import rs.nasto.profile_service.model.ProfileBaseDto;
 import rs.nasto.service.mapper.EntityMapper;
+import rs.nasto.service.message.ProfileEventPublisher;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -31,6 +31,7 @@ public class VerificationService {
     private final EntityMapper mapper;
     private final ProfileRepository profileRepository;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final ProfileEventPublisher eventPublisher;
 
     public Mono<String> generateCode() {
         return Mono
@@ -75,12 +76,21 @@ public class VerificationService {
                 : Mono.just(state.getAttempts() + 1)
                 .flatMap(attempts -> attempts >= 3
                         ? redisTemplate.delete(redisKey)
+                        .then(initiateVerification(profile.getProfileId()))
                         : redisTemplate.getExpire(redisKey)
                         .flatMap(remainingTtl -> redisTemplate.opsForValue().set(
                                 redisKey, new VerificationState(state.getCode(), attempts), remainingTtl)
                         )
                 )
                 .then(Mono.empty());
+    }
+
+    public Mono<Void> initiateVerification(UUID userId) {
+        return generateCode()
+                .flatMap(newCode ->
+                        saveCode(userId.toString(), newCode)
+                                .then(eventPublisher.publishProfilePending(userId, newCode))
+                );
     }
 
     @Transactional

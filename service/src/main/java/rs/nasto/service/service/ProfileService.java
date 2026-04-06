@@ -108,12 +108,11 @@ public class ProfileService {
                                         .thenReturn(savedDetails)
                         )
                         .flatMap(savedDetails ->
-                                // Запускаем параллельно отправку события и генерацию кода для Redis
-                                Mono.when(
-                                        eventPublisher.publishProfilePending(profileId),
-                                        verificationService.generateCode()
-                                                .flatMap(code -> verificationService.saveCode(profileId.toString(), code))
-                                ).thenReturn(savedDetails)
+                                verificationService.generateCode()
+                                        .flatMap(code -> Mono.when(
+                                                eventPublisher.publishProfilePending(profileId, code),
+                                                verificationService.saveCode(profileId.toString(), code)
+                                        ).thenReturn(savedDetails))
                         )
                         .map(savedDetails -> entityMapper.entity2Dto(profile, savedDetails))
                 );
