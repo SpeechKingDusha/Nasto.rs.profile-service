@@ -1,21 +1,18 @@
 package rs.nasto.service.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j; // 1. Импорт логгера
-import org.springframework.boot.autoconfigure.security.saml2.Saml2RelyingPartyProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ServerWebExchange;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import rs.nasto.profile_service.api.AdminApi;
 import rs.nasto.profile_service.api.ProfileApi;
 import rs.nasto.profile_service.api.UserActionsApi;
 import rs.nasto.profile_service.api.VerificationApi;
-import rs.nasto.profile_service.model.FullProfileDto;
-import rs.nasto.profile_service.model.ProfilePageResponse;
-import rs.nasto.profile_service.model.ProfileSubmissionDto;
-import rs.nasto.profile_service.model.VerifyRequest;
+import rs.nasto.profile_service.model.*;
 import rs.nasto.service.service.ProfileService;
 import rs.nasto.service.service.VerificationService;
 
@@ -31,6 +28,7 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, 
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @Tag(name="Admin")
     public Mono<ResponseEntity<ProfilePageResponse>> listProfiles(
             Integer page,
             Integer size,
@@ -60,6 +58,7 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, 
 
 
     @Override
+    @Tag(name="Profile")
     public Mono<ResponseEntity<FullProfileDto>> profilesUserIdSubmitPost(UUID userId, Mono<ProfileSubmissionDto> profileSubmissionDto, ServerWebExchange exchange) {
         log.info("User {} is submitting/updating profile details", userId);
 
@@ -73,6 +72,7 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, 
     }
 
     @Override
+    @Tag(name="Profile")
     public Mono<ResponseEntity<FullProfileDto>> profilesUserIdGet(UUID userId, ServerWebExchange exchange) {
         log.debug("Fetching profile details for user: {}", userId);
 
@@ -88,17 +88,28 @@ public class ProfileController implements ProfileApi, AdminApi, UserActionsApi, 
     }
 
     @Override
+    @Tag(name="Verification")
+    public Mono<ResponseEntity<Boolean>> resendCode(Mono<ResendCodeRequest> resendCodeRequest, ServerWebExchange exchange) {
+        return resendCodeRequest
+                .flatMap(code -> verificationService.resendCode(code.getUserId(), code.getEmail()))
+                .map(ResponseEntity::ok);
+    }
+
+    @Override
+    @Tag(name="Verification")
     public Mono<ResponseEntity<Long>> verificationTimeLeftUserIdGet(UUID userId, ServerWebExchange exchange) {
         return verificationService.getRemainingTime(userId)
                 .map(ResponseEntity::ok);
     }
 
     @Override
+    @Tag(name="Verification")
     public Mono<ResponseEntity<Boolean>> verifyCode(Mono<VerifyRequest> verifyRequest, ServerWebExchange exchange) {
         return verifyRequest
-                .flatMap(request ->  verificationService.verifyCode(
+                .flatMap(request -> verificationService.verifyCode(
                         request.getUserId(),
                         request.getUserInput()))
                 .map(ResponseEntity::ok);
     }
+
 }

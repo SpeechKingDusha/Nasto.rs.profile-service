@@ -93,6 +93,15 @@ public class VerificationService {
                 );
     }
 
+    public Mono<Boolean> resendCode(UUID userId, String email) {
+        return generateCode()
+                .flatMap(newCode ->
+                        saveCode(userId.toString(), newCode)
+                                .then(eventPublisher.publishProfilePending(userId, newCode))
+                                .doOnSuccess(v -> log.info("Resent verification code for user: {}", userId))
+                ).thenReturn(true);
+    }
+
     @Transactional
     public Mono<ProfileEntity> activateUserProfile(ProfileEntity profile) {
         return Mono.just(profile)

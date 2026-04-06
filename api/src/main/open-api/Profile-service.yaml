@@ -31,7 +31,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [ NEW, PENDING, APPROVED, REJECTED, DELETED, BLOCKED ]
+            enum: [ NEW, PENDING, APPROVED, ACTIVE, REJECTED, DELETED, BLOCKED ]
         - name: accountType
           in: query
           schema:
@@ -82,7 +82,7 @@ paths:
   /profiles/{userId}/submit:
     post:
       summary: Первичное заполнение профиля
-      tags: [ User Actions ]
+      tags: [ Profile ]
       description: |
         Принимает данные профиля. В зависимости от accountType заполняются соответствующие поля.
       parameters:
@@ -112,7 +112,7 @@ paths:
 
   /verification/verify:
     post:
-      tags: [Verification]
+      tags: [ Verification ]
       summary: Проверить код и активировать профиль
       description: |
         Сверяет переданный код с кодом из Redis. 
@@ -143,7 +143,7 @@ paths:
 
   /verification/time-left/{userId}:
     get:
-      tags: [Verification]
+      tags: [ Verification ]
       summary: Узнать оставшееся время жизни кода
       description: Возвращает TTL ключа из Redis в секундах.
       parameters:
@@ -162,6 +162,25 @@ paths:
                 type: integer
                 format: int64
                 example: 299
+
+  /verification/resend:
+    post:
+      tags: [ Verification ]
+      summary: Переотправить код подтверждения
+      operationId: resendCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendCodeRequest'
+      responses:
+        '200':
+          description: Новый код сгенерирован и отправлен
+          content:
+            application/json:
+              schema:
+                type: boolean
 
 components:
   schemas:
@@ -380,6 +399,16 @@ components:
           maxLength: 8
           example: "12345678"
 
+    ResendCodeRequest:
+      type: object
+      required: [userId, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
     # ---------- Ошибки ----------
     ErrorResponse:
       type: object
