@@ -1,4 +1,4 @@
-package rs.nasto.service.controller;
+package rs.nasto.service.controller.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -11,7 +11,6 @@ import org.springframework.web.bind.support.WebExchangeBindException;
 import org.springframework.web.server.ServerWebInputException;
 import rs.nasto.profile_service.model.ErrorResponse;
 import rs.nasto.profile_service.model.ValidationError;
-import rs.nasto.service.controller.exception.ProfileNotFoundException;
 
 import java.time.OffsetDateTime;
 import java.util.List;

@@ -110,7 +110,7 @@ public class ProfileService {
                         .flatMap(savedDetails ->
                                 verificationService.generateCode()
                                         .flatMap(code -> Mono.when(
-                                                eventPublisher.publishProfilePending(profileId, code),
+                                                eventPublisher.publishProfilePending(profileId, code, savedDetails.getEmail()),
                                                 verificationService.saveCode(profileId.toString(), code)
                                         ).thenReturn(savedDetails))
                         )

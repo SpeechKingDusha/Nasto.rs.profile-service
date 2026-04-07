@@ -76,7 +76,7 @@ public class VerificationService {
                 : Mono.just(state.getAttempts() + 1)
                 .flatMap(attempts -> attempts >= 3
                         ? redisTemplate.delete(redisKey)
-                        .then(initiateVerification(profile.getProfileId()))
+                        .then(initiateVerification(profile.getProfileId(), profile.getEmail()))
                         : redisTemplate.getExpire(redisKey)
                         .flatMap(remainingTtl -> redisTemplate.opsForValue().set(
                                 redisKey, new VerificationState(state.getCode(), attempts), remainingTtl)
@@ -85,11 +85,11 @@ public class VerificationService {
                 .then(Mono.empty());
     }
 
-    public Mono<Void> initiateVerification(UUID userId) {
+    public Mono<Void> initiateVerification(UUID userId, String email) {
         return generateCode()
                 .flatMap(newCode ->
                         saveCode(userId.toString(), newCode)
-                                .then(eventPublisher.publishProfilePending(userId, newCode))
+                                .then(eventPublisher.publishProfilePending(userId, newCode, email))
                 );
     }
 
@@ -97,7 +97,7 @@ public class VerificationService {
         return generateCode()
                 .flatMap(newCode ->
                         saveCode(userId.toString(), newCode)
-                                .then(eventPublisher.publishProfilePending(userId, newCode))
+                                .then(eventPublisher.publishProfilePending(userId, newCode, email))
                                 .doOnSuccess(v -> log.info("Resent verification code for user: {}", userId))
                 ).thenReturn(true);
     }
