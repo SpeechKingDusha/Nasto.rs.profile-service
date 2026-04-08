@@ -78,10 +78,9 @@ public class ProfileService {
     public Mono<FullProfileDto> submitProfile(UUID profileId, ProfileSubmissionDto request) {
         return profileRepository.findById(profileId)
                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found")))
+                .map(profile -> entityMapper.updateProfile(profile, request))
                 .doOnNext(profile -> {
-                    profile.setAccountType(request.getAccountType().name());
                     profile.setState(PENDING.getProfileStatus());
-                    profile.setNew(false);
                 })
                 .flatMap(profileRepository::save)
                 .flatMap(profile -> detailsRepository.findById(profileId)

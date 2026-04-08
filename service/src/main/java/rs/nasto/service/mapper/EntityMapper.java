@@ -1,8 +1,6 @@
 package rs.nasto.service.mapper;
 
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
 import rs.nasto.domain.entity.*;
 import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.profile_service.model.*;
@@ -14,6 +12,9 @@ import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static rs.nasto.domain.model.ProfileStatus.NEW;
+import static rs.nasto.domain.model.ProfileStatus.PENDING;
 
 @Mapper(componentModel = "spring", imports = {ProfileStatus.class, LocalDateTime.class})
 public interface EntityMapper {
@@ -31,6 +32,14 @@ public interface EntityMapper {
     @Mapping(target = "residentialAddressId", ignore = true)
     @Mapping(target = "new", constant = "false")
     ProfileDetailsEntity updateDetails(@MappingTarget ProfileDetailsEntity entity, ProfileDetails dto);
+
+    @Mapping(target = "state", ignore = true)
+    @Mapping(target = "new", constant = "false")
+    @Mapping(target = "images", ignore = true)
+    @Mapping(target = "profileId", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    ProfileEntity updateProfile(@MappingTarget ProfileEntity entity, ProfileSubmissionDto dto);
 
     @Mapping(target = "nickname", source = "nickname")
     @Mapping(target = "aboutMe", source = "aboutMe")
@@ -121,5 +130,20 @@ public interface EntityMapper {
     default ProfileDetailsEntity dto2Entity(ProfileSubmissionDto dto) {
         if (dto == null || dto.getDetails() == null) return null;
         return dto2Entity(dto.getDetails());
+    }
+
+    default ProfileStatus chooseStatus(ProfileEntity profile) {
+        var profileStatus = ProfileStatus.valueOf(profile.getState());
+        switch (profileStatus) {
+            case NEW:
+                return PENDING;
+            case PENDING:
+            case APPROVED:
+            case ACTIVE:
+            case BLOCKED:
+            case DELETED:
+            case REJECTED:
+        }
+        return NEW;
     }
 }

@@ -289,7 +289,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-        sender_type:
+        senderType:
           type: string
           enum: [ EMAIL, MOBILE, VIBER,TELEGRAM, GOOGLE ]
           default: EMAIL
@@ -360,6 +360,31 @@ components:
         accountType:
           type: string
           enum: [ USER, ORGANIZATION, SOLE_PROPRIETOR ]
+        email:
+          type: string
+          format: email
+        phoneNumber:
+          type: string
+        status:
+          type: string
+          enum: [ NEW, PENDING, APPROVED,ACTIVE, REJECTED, DELETED, BLOCKED ]
+          default: NEW
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        senderType:
+          type: string
+          enum: [ EMAIL, MOBILE, VIBER,TELEGRAM, GOOGLE ]
+          default: EMAIL
+        imageUrls:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uri
         details:
           $ref: '#/components/schemas/ProfileDetails'
 
