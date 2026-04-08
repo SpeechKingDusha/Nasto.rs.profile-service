@@ -79,9 +79,6 @@ public class ProfileService {
         return profileRepository.findById(profileId)
                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found")))
                 .map(profile -> entityMapper.updateProfile(profile, request))
-                .doOnNext(profile -> {
-                    profile.setState(PENDING.getProfileStatus());
-                })
                 .flatMap(profileRepository::save)
                 .flatMap(profile -> detailsRepository.findById(profileId)
                         .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))

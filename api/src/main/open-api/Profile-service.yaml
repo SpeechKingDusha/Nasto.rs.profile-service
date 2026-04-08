@@ -61,6 +61,29 @@ paths:
         '403':
           description: Доступ запрещен (недостаточно прав/ролей)
 
+  /profiles/{userId}/approve:
+    post:
+      operationId: approveProfile
+      summary: Подтверждение профиля организации (Админ-панель)
+      tags: [ Admin ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        '204':
+          description: Профиль успешно подтвержден, тело ответа отсутствует
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещен
+        '404':
+          description: Профиль с таким ID не найден
+
   /profiles/{userId}:
     get:
       summary: Получить полную информацию о профиле
@@ -281,7 +304,7 @@ components:
           type: string
         status:
           type: string
-          enum: [ NEW, PENDING, APPROVED,ACTIVE, REJECTED, DELETED, BLOCKED ]
+          enum: [ NEW, PENDING, APPROVED,ACTIVE, MODERATION, REJECTED, DELETED, BLOCKED ]
           default: NEW
         createdAt:
           type: string
@@ -367,7 +390,7 @@ components:
           type: string
         status:
           type: string
-          enum: [ NEW, PENDING, APPROVED,ACTIVE, REJECTED, DELETED, BLOCKED ]
+          enum: [ NEW, PENDING, MODERATION, ACTIVE, APPROVED, REJECTED, DELETED, BLOCKED ]
           default: NEW
         createdAt:
           type: string

@@ -33,11 +33,12 @@ public interface EntityMapper {
     @Mapping(target = "new", constant = "false")
     ProfileDetailsEntity updateDetails(@MappingTarget ProfileDetailsEntity entity, ProfileDetails dto);
 
-    @Mapping(target = "state", ignore = true)
     @Mapping(target = "new", constant = "false")
     @Mapping(target = "images", ignore = true)
     @Mapping(target = "profileId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "state", expression = "java(chooseStatus(entity))")
+    @Mapping(target = "updatedAt", expression = "java(java.time.LocalDateTime.now())")
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     ProfileEntity updateProfile(@MappingTarget ProfileEntity entity, ProfileSubmissionDto dto);
 
@@ -132,18 +133,14 @@ public interface EntityMapper {
         return dto2Entity(dto.getDetails());
     }
 
-    default ProfileStatus chooseStatus(ProfileEntity profile) {
-        var profileStatus = ProfileStatus.valueOf(profile.getState());
-        switch (profileStatus) {
-            case NEW:
-                return PENDING;
-            case PENDING:
-            case APPROVED:
-            case ACTIVE:
-            case BLOCKED:
-            case DELETED:
-            case REJECTED:
+    @Named("chooseStatus")
+    default String chooseStatus(ProfileEntity profile) {
+        String profileStatus = profile.getState();
+
+        if (profileStatus.equals(NEW.getProfileStatus())) {
+            return PENDING.getProfileStatus();
         }
-        return NEW;
+
+        return profileStatus;
     }
 }

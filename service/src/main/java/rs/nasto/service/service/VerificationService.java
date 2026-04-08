@@ -18,11 +18,13 @@ import rs.nasto.service.message.ProfileEventPublisher;
 
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static rs.nasto.domain.model.ProfileStatus.ACTIVE;
+import static rs.nasto.domain.model.AccountType.*;
+import static rs.nasto.domain.model.ProfileStatus.*;
 
 @Slf4j
 @Service
@@ -74,7 +76,7 @@ public class VerificationService {
     private Mono<ProfileEntity> activateProfileIfNeed(VerificationState state, String userInput, ProfileEntity profile) {
         String redisKey = "auth:code:" + profile.getId();
         return state.getCode().equals(userInput)
-                ? activateUserProfile(profile)
+                ? activateProfile(profile)
                 : Mono.just(state.getAttempts() + 1)
                 .flatMap(attempts -> attempts >= 3
                         ? redisTemplate.delete(redisKey)
@@ -123,10 +125,24 @@ public class VerificationService {
                 ).thenReturn(true);
     }
 
+    public Mono<Void> approveOrganization (UUID profileId){
+        return profileRepository.findById(profileId)
+                .doOnNext(pe -> pe.setNew(false))
+                .flatMap(this::activateProfile)
+                .then();
+    }
+
     @Transactional
-    public Mono<ProfileEntity> activateUserProfile(ProfileEntity profile) {
+    public Mono<ProfileEntity> activateProfile(ProfileEntity profile) {
+
         return Mono.just(profile)
-                .doOnNext(pe -> pe.setState(ACTIVE.getProfileStatus()))
+                .doOnNext(pe -> pe.setState(
+                        USER.getAccountType().equals(pe.getAccountType())
+                                ? ACTIVE.getProfileStatus()
+                                : pe.getState().equals(MODERATION.getProfileStatus())
+                                ? APPROVED.getProfileStatus()
+                                : MODERATION.getProfileStatus()
+                ))
                 .flatMap(profileRepository::save);
     }
 

@@ -8,8 +8,9 @@ import lombok.RequiredArgsConstructor;
 public enum ProfileStatus {
     NEW("NEW"),
     PENDING("PENDING"),
-    APPROVED("APPROVED"),
     ACTIVE("ACTIVE"),
+    MODERATION("MODERATION"),
+    APPROVED("APPROVED"),
     BLOCKED("BLOCKED"),
     DELETED("DELETED"),
     REJECTED("REJECTED");
