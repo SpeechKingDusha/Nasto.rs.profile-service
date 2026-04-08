@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import rs.nasto.profile_service.api.VerificationApi;
-import rs.nasto.profile_service.model.ResendCodeRequest;
+import rs.nasto.profile_service.model.ProfileBaseDto;
 import rs.nasto.profile_service.model.VerifyRequest;
 import rs.nasto.service.service.VerificationService;
 
@@ -22,10 +22,9 @@ public class VerificationController implements VerificationApi {
     private final VerificationService verificationService;
 
     @Override
-    @Tag(name = "Verification")
-    public Mono<ResponseEntity<Boolean>> resendCode(Mono<ResendCodeRequest> resendCodeRequest, ServerWebExchange exchange) {
-        return resendCodeRequest
-                .flatMap(code -> verificationService.resendCode(code.getUserId(), code.getEmail()))
+    public Mono<ResponseEntity<Boolean>> resendCode(Mono<ProfileBaseDto> profileBaseDto, ServerWebExchange exchange) {
+        return profileBaseDto
+                .flatMap(verificationService::resendCode)
                 .map(ResponseEntity::ok);
     }
 

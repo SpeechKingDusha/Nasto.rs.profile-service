@@ -9,6 +9,7 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.data.annotation.Transient;
+import rs.nasto.domain.model.SenderType;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -42,6 +43,9 @@ public class ProfileEntity implements Persistable<UUID> {
 
     @Column("phone_number")
     private String phoneNumber;
+
+    @Column("sender_type")
+    private SenderType senderType;
 
     @Transient
     private ProfileDetailsEntity details;

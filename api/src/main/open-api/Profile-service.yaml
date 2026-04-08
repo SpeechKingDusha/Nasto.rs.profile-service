@@ -173,7 +173,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ResendCodeRequest'
+              $ref: '#/components/schemas/ProfileBaseDto'
       responses:
         '200':
           description: Новый код сгенерирован и отправлен
@@ -289,6 +289,10 @@ components:
         updatedAt:
           type: string
           format: date-time
+        sender_type:
+          type: string
+          enum: [ EMAIL, MOBILE, VIBER,TELEGRAM, GOOGLE ]
+          default: EMAIL
         imageUrls:
           type: array
           maxItems: 10
@@ -388,7 +392,7 @@ components:
 
     VerifyRequest:
       type: object
-      required: [userId, userInput ]
+      required: [ userId, userInput ]
       properties:
         userId:
           type: string
@@ -399,16 +403,6 @@ components:
           maxLength: 8
           example: "12345678"
 
-    ResendCodeRequest:
-      type: object
-      required: [userId, email]
-      properties:
-        userId:
-          type: string
-          format: uuid
-        email:
-          type: string
-          format: email
     # ---------- Ошибки ----------
     ErrorResponse:
       type: object

@@ -51,6 +51,12 @@ databaseChangeLog:
               - column:
                   name: phone_number
                   type: VARCHAR(50)
+              - column:
+                  name: sender_type
+                  type: VARCHAR(20)
+                  defaultValue: EMAIL
+                  constraints:
+                    nullable: false
 
   # 2. Единая таблица деталей профиля (Single Table Inheritance)
   - changeSet:

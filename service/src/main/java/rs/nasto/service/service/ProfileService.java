@@ -15,6 +15,7 @@ import rs.nasto.domain.entity.AddressEntity;
 import rs.nasto.domain.entity.BankingDetailsEntity;
 import rs.nasto.domain.entity.ProfileDetailsEntity;
 import rs.nasto.domain.entity.ProfileEntity;
+import rs.nasto.domain.model.ProfilePendingEvent;
 import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.domain.repository.AddressRepository;
 import rs.nasto.domain.repository.BankingDetailsRepository;
@@ -110,7 +111,14 @@ public class ProfileService {
                         .flatMap(savedDetails ->
                                 verificationService.generateCode()
                                         .flatMap(code -> Mono.when(
-                                                eventPublisher.publishProfilePending(profileId, code, savedDetails.getEmail()),
+                                                eventPublisher.publishProfilePending(
+                                                        new ProfilePendingEvent(
+                                                                profile.getId(),
+                                                                profile.getEmail(),
+                                                                code,
+                                                                profile.getPhoneNumber(),
+                                                                profile.getSenderType()
+                                                        )),
                                                 verificationService.saveCode(profileId.toString(), code)
                                         ).thenReturn(savedDetails))
                         )

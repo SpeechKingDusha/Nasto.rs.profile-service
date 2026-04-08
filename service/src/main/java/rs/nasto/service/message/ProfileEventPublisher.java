@@ -36,11 +36,22 @@ public class ProfileEventPublisher {
                     EMAIL
             );
 
-            // Отправляем в binding 'profilePending-out-0'
             boolean sent = streamBridge.send("profilePending-out-0", payload);
 
             if (!sent) {
                 log.error("Failed to send profile pending event for userId: {}", userId);
+            }
+        }).then();
+    }
+
+    public Mono<Void> publishProfilePending(ProfilePendingEvent event) {
+        return Mono.fromRunnable(() -> {
+            log.info("Publishing profile pending event for userId: {}", event.userId());
+
+              boolean sent = streamBridge.send("profilePending-out-0", event);
+
+            if (!sent) {
+                log.error("Failed to send profile pending event for userId: {}", event.userId());
             }
         }).then();
     }

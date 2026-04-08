@@ -10,7 +10,9 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import rs.nasto.domain.dto.VerificationState;
 import rs.nasto.domain.entity.ProfileEntity;
+import rs.nasto.domain.model.ProfilePendingEvent;
 import rs.nasto.domain.repository.ProfileRepository;
+import rs.nasto.profile_service.model.ProfileBaseDto;
 import rs.nasto.service.mapper.EntityMapper;
 import rs.nasto.service.message.ProfileEventPublisher;
 
@@ -76,7 +78,7 @@ public class VerificationService {
                 : Mono.just(state.getAttempts() + 1)
                 .flatMap(attempts -> attempts >= 3
                         ? redisTemplate.delete(redisKey)
-                        .then(initiateVerification(profile.getProfileId(), profile.getEmail()))
+                        .then(initiateVerification(profile))
                         : redisTemplate.getExpire(redisKey)
                         .flatMap(remainingTtl -> redisTemplate.opsForValue().set(
                                 redisKey, new VerificationState(state.getCode(), attempts), remainingTtl)
@@ -85,20 +87,39 @@ public class VerificationService {
                 .then(Mono.empty());
     }
 
-    public Mono<Void> initiateVerification(UUID userId, String email) {
+
+    public Mono<Void> initiateVerification(ProfileEntity profile) {
         return generateCode()
-                .flatMap(newCode ->
-                        saveCode(userId.toString(), newCode)
-                                .then(eventPublisher.publishProfilePending(userId, newCode, email))
+                .flatMap(newCode -> saveCode(profile.getId().toString(), newCode)
+                        .then(eventPublisher.publishProfilePending(
+                                        new ProfilePendingEvent(
+                                                profile.getId(),
+                                                profile.getEmail(),
+                                                newCode,
+                                                profile.getPhoneNumber(),
+                                                profile.getSenderType()
+                                        )
+                                )
+                        )
                 );
     }
 
-    public Mono<Boolean> resendCode(UUID userId, String email) {
+    public Mono<Boolean> resendCode(ProfileBaseDto profile) {
         return generateCode()
-                .flatMap(newCode ->
-                        saveCode(userId.toString(), newCode)
-                                .then(eventPublisher.publishProfilePending(userId, newCode, email))
-                                .doOnSuccess(v -> log.info("Resent verification code for user: {}", userId))
+                .flatMap(newCode -> Mono.just(mapper.dto2Entity(profile))
+                        .flatMap(pe -> saveCode(pe.getId().toString(), newCode)
+                                .then(eventPublisher.publishProfilePending(
+                                                        new ProfilePendingEvent(
+                                                                pe.getId(),
+                                                                pe.getEmail(),
+                                                                newCode,
+                                                                pe.getPhoneNumber(),
+                                                                pe.getSenderType()
+                                                        )
+                                                )
+                                                .doOnSuccess(v -> log.info("Resent verification code for user: {}", pe.getId()))
+                                )
+                        )
                 ).thenReturn(true);
     }
 
