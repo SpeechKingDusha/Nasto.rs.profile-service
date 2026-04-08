@@ -2,12 +2,17 @@ package rs.nasto.service.message;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.cloud.stream.function.StreamBridge;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
+import rs.nasto.domain.model.ProfilePendingEvent;
 
-import java.util.Map;
 import java.util.UUID;
+
+import static rs.nasto.domain.model.SenderType.EMAIL;
 
 @Slf4j
 @Component
@@ -23,13 +28,12 @@ public class ProfileEventPublisher {
         return Mono.fromRunnable(() -> {
             log.info("Publishing profile pending event for userId: {}", userId);
 
-            // Формируем payload
-            Map<String, Object> payload = Map.of(
-                    "userId", userId.toString(),
-                    "status", "PENDING",
-                    "email", email,
-                    "code", code,
-                    "timestamp", java.time.Instant.now().toString()
+            ProfilePendingEvent payload = new ProfilePendingEvent(
+                    userId,
+                    email,
+                    code,
+                    null,
+                    EMAIL
             );
 
             // Отправляем в binding 'profilePending-out-0'

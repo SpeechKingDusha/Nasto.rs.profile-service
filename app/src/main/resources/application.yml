@@ -22,7 +22,6 @@ spring:
 
   cloud:
     function:
-      # Регистрируем три функции: регистрация, логическое и физическое удаление
       definition: consumeUserRegistered;consumeUserLogicalDeleted;consumeUserPhysicalDeleted
     stream:
       bindings:
@@ -30,18 +29,16 @@ spring:
           destination: user-registration-exchange
           group: user.registration.profile.queue
 
-        # Биндинг для логического удаления (одиночный ID)
         consumeUserLogicalDeleted-in-0:
           destination: user-deleted-exchange
           group: user.logical-deletion.profile.queue
 
-        # Биндинг для физического удаления (список ID)
         consumeUserPhysicalDeleted-in-0:
           destination: user-deleted-exchange
           group: user.physical-deletion.profile.queue
 
         profilePending-out-0:
-          destination: profile-pending-topic  # Это имя Exchange в RabbitMQ
+          destination: profile-pending-topic
           content-type: application/json
 
       rabbit:
@@ -54,19 +51,17 @@ spring:
           consumeUserLogicalDeleted-in-0:
             consumer:
               queueNameGroupOnly: true
-              # Слушаем только логические удаления
               bindingRoutingKey: user.deleted.logical
 
           consumeUserPhysicalDeleted-in-0:
             consumer:
               queueNameGroupOnly: true
-              # Слушаем только физические удаления (пачки ID)
               bindingRoutingKey: user.deleted.physical
 
           profilePending-out-0:
             producer:
-              exchangeType: topic      # Создаем топик-обменник
-              routingKeyExpression: '''profile.pending''' # Ключ маршрутизации
+              exchangeType: topic
+              routingKeyExpression: "'profile.pending'"
 
   security:
     oauth2:
