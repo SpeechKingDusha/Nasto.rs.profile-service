@@ -13,7 +13,7 @@ public class ActivatorOrganization {
 
     private final ProfileService profileService;
 
-    @Scheduled(cron = "${application.activator.jobs: 0 * * * * *}")
+    @Scheduled(cron = "${application.activator.jobs: 0 0 0 * * *}")
     private void activate() {
         log.info("Activator is starting...");
 
