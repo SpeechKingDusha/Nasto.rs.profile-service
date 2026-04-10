@@ -9,8 +9,6 @@ import rs.nasto.domain.entity.ProfileEntity;
 import rs.nasto.domain.repository.CustomProfileRepository;
 import rs.nasto.domain.repository.mapper.ProfileRowMapper;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -41,7 +39,6 @@ public class CustomProfileRepositoryImpl implements CustomProfileRepository {
 
     @Override
     public Flux<ProfileEntity> findAllFull(String status, String accountType, String fullName, String taxId, String email, Pageable pageable) {
-        // Передаем все 6 параметров (5 фильтров + pageable)
         return getFilteredIds(status, accountType, fullName, taxId, email, pageable)
                 .collectList()
                 .flatMapMany(ids -> {
@@ -83,6 +80,7 @@ public class CustomProfileRepositoryImpl implements CustomProfileRepository {
                             .map(rowMapper::mapFullEntity); // Наш вынесенный маппер
                 });
     }
+
 
     private Flux<UUID> getFilteredIds(String status, String accountType, String fullName, String taxId, String email, Pageable pageable) {
         StringBuilder sql = new StringBuilder("SELECT p.profile_id FROM profiles p JOIN profile_details pd ON p.profile_id = pd.profile_id WHERE 1=1 ");

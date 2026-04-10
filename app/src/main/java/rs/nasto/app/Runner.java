@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerA
 import org.springframework.boot.autoconfigure.jms.JmsAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import org.springframework.data.r2dbc.repository.config.EnableR2dbcRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import rs.nasto.api.ApiScanMarker;
 import rs.nasto.domain.DomainScanMarker;
 import rs.nasto.domain.repository.RepositoryScanMarker;
@@ -27,6 +28,7 @@ import rs.nasto.service.ServiceScanMarker;
         }
 )
 @EnableR2dbcRepositories(basePackageClasses = RepositoryScanMarker.class)
+@EnableScheduling
 public class Runner {
 
     @Generated

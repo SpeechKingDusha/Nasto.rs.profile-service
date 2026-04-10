@@ -33,7 +33,8 @@ import java.util.UUID;
 
 import static rs.nasto.domain.model.AccountType.USER;
 import static rs.nasto.domain.model.ProfileEventType.VERIFICATION;
-import static rs.nasto.domain.model.ProfileStatus.*;
+import static rs.nasto.domain.model.ProfileStatus.DELETED;
+import static rs.nasto.domain.model.ProfileStatus.NEW;
 
 @Slf4j
 @Service
@@ -47,6 +48,10 @@ public class ProfileService {
     private final VerificationService verificationService;
     private final EntityMapper entityMapper;
     private final ProfileEventPublisher eventPublisher;
+
+    public Mono<Void> activateOrganisations() {
+        return profileRepository.bulkActivateOrganisations().then();
+    }
 
     public Mono<ProfileBaseDto> createInitialProfile(UUID profileId, String email, String phoneNumber) {
         return profileRepository.findById(profileId)

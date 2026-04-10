@@ -3,6 +3,10 @@ spring:
     name: profile-service
   profiles:
     active: h2
+  activator:
+    jobs:
+#      activate: 0 0 0 * * *
+    activate: "0 * * * * *"
   
   jackson:
     date-format: yyyy-MM-dd'T'HH:mm:ss.SSSZ
