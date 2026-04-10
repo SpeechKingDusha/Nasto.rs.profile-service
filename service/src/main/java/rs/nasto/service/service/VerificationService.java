@@ -10,7 +10,10 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import rs.nasto.domain.dto.VerificationState;
 import rs.nasto.domain.entity.ProfileEntity;
-import rs.nasto.domain.model.ProfilePendingEvent;
+import rs.nasto.domain.model.AccountType;
+import rs.nasto.domain.model.ProfileEvent;
+import rs.nasto.domain.model.ProfileEventType;
+import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.domain.repository.ProfileRepository;
 import rs.nasto.profile_service.model.ProfileBaseDto;
 import rs.nasto.service.mapper.EntityMapper;
@@ -18,12 +21,13 @@ import rs.nasto.service.message.ProfileEventPublisher;
 
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static rs.nasto.domain.model.AccountType.*;
+import static rs.nasto.domain.model.AccountType.USER;
+import static rs.nasto.domain.model.ProfileEventType.ACTIVATION;
+import static rs.nasto.domain.model.ProfileEventType.VERIFICATION;
 import static rs.nasto.domain.model.ProfileStatus.*;
 
 @Slf4j
@@ -93,14 +97,8 @@ public class VerificationService {
     public Mono<Void> initiateVerification(ProfileEntity profile) {
         return generateCode()
                 .flatMap(newCode -> saveCode(profile.getId().toString(), newCode)
-                        .then(eventPublisher.publishProfilePending(
-                                        new ProfilePendingEvent(
-                                                profile.getId(),
-                                                profile.getEmail(),
-                                                newCode,
-                                                profile.getPhoneNumber(),
-                                                profile.getSenderType()
-                                        )
+                        .then(eventPublisher.publishProfileEvent(
+                                        createProfileEvent(profile, newCode, VERIFICATION)
                                 )
                         )
                 );
@@ -110,22 +108,18 @@ public class VerificationService {
         return generateCode()
                 .flatMap(newCode -> Mono.just(mapper.dto2Entity(profile))
                         .flatMap(pe -> saveCode(pe.getId().toString(), newCode)
-                                .then(eventPublisher.publishProfilePending(
-                                                        new ProfilePendingEvent(
-                                                                pe.getId(),
-                                                                pe.getEmail(),
-                                                                newCode,
-                                                                pe.getPhoneNumber(),
-                                                                pe.getSenderType()
-                                                        )
+                                .then(eventPublisher.publishProfileEvent(
+                                                        createProfileEvent(pe, newCode, VERIFICATION)
                                                 )
-                                                .doOnSuccess(v -> log.info("Resent verification code for user: {}", pe.getId()))
+                                                .doOnSuccess(v ->
+                                                        log.info("Resent verification code for user: {}", pe.getId())
+                                                )
                                 )
                         )
                 ).thenReturn(true);
     }
 
-    public Mono<Void> approveOrganization (UUID profileId){
+    public Mono<Void> approveOrganization(UUID profileId) {
         return profileRepository.findById(profileId)
                 .doOnNext(pe -> pe.setNew(false))
                 .flatMap(this::activateProfile)
@@ -143,7 +137,28 @@ public class VerificationService {
                                 ? APPROVED.getProfileStatus()
                                 : MODERATION.getProfileStatus()
                 ))
-                .flatMap(profileRepository::save);
+                .flatMap(profileRepository::save)
+                .flatMap(pe -> eventPublisher.publishProfileEvent(
+                                        createProfileEvent(pe, null, pe.getState().equals(ACTIVE.getProfileStatus())
+                                                ? ACTIVATION
+                                                : ProfileEventType.MODERATION)
+                                )
+                                .thenReturn(pe)
+                );
+    }
+
+    private static ProfileEvent createProfileEvent(ProfileEntity pe, String code, ProfileEventType eventType) {
+        log.debug("Create Event:{} for {}", eventType, pe);
+        return new ProfileEvent(
+                pe.getProfileId(),
+                AccountType.valueOf(pe.getAccountType()),
+                ProfileStatus.valueOf(pe.getState()),
+                pe.getEmail(),
+                code,
+                pe.getPhoneNumber(),
+                pe.getSenderType(),
+                eventType
+        );
     }
 
 }

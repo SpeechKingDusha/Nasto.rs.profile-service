@@ -15,7 +15,8 @@ import rs.nasto.domain.entity.AddressEntity;
 import rs.nasto.domain.entity.BankingDetailsEntity;
 import rs.nasto.domain.entity.ProfileDetailsEntity;
 import rs.nasto.domain.entity.ProfileEntity;
-import rs.nasto.domain.model.ProfilePendingEvent;
+import rs.nasto.domain.model.AccountType;
+import rs.nasto.domain.model.ProfileEvent;
 import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.domain.repository.AddressRepository;
 import rs.nasto.domain.repository.BankingDetailsRepository;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static rs.nasto.domain.model.AccountType.USER;
+import static rs.nasto.domain.model.ProfileEventType.VERIFICATION;
 import static rs.nasto.domain.model.ProfileStatus.*;
 
 @Slf4j
@@ -107,13 +109,16 @@ public class ProfileService {
                         .flatMap(savedDetails ->
                                 verificationService.generateCode()
                                         .flatMap(code -> Mono.when(
-                                                eventPublisher.publishProfilePending(
-                                                        new ProfilePendingEvent(
+                                                eventPublisher.publishProfileEvent(
+                                                        new ProfileEvent(
                                                                 profile.getId(),
+                                                                AccountType.valueOf(profile.getAccountType()),
+                                                                ProfileStatus.valueOf(profile.getState()),
                                                                 profile.getEmail(),
                                                                 code,
                                                                 profile.getPhoneNumber(),
-                                                                profile.getSenderType()
+                                                                profile.getSenderType(),
+                                                                VERIFICATION
                                                         )),
                                                 verificationService.saveCode(profileId.toString(), code)
                                         ).thenReturn(savedDetails))
