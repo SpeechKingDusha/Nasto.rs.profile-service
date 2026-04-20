@@ -183,66 +183,6 @@ databaseChangeLog:
                   name: payment_notes
                   type: TEXT
 
-  - changeSet:
-      id: 20240326-2-addresses
-      author: andrey.spichkin
-      changes:
-        - createTable:
-            tableName: addresses
-            columns:
-              - column:
-                  name: id
-                  type: BIGINT
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: country_code
-                  type: VARCHAR(2)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: postal_code
-                  type: VARCHAR(20)
-              - column:
-                  name: region
-                  type: VARCHAR(255)
-              - column:
-                  name: city
-                  type: VARCHAR(255)
-              - column:
-                  name: street
-                  type: VARCHAR(255)
-              - column:
-                  name: house_number
-                  type: VARCHAR(50)
-              - column:
-                  name: block
-                  type: VARCHAR(50)
-              - column:
-                  name: apartment
-                  type: VARCHAR(50)
-              - column:
-                  name: floor
-                  type: INTEGER
-              - column:
-                  name: entrance
-                  type: VARCHAR(50)
-              - column:
-                  name: comment
-                  type: TEXT
-              - column:
-                  name: profile_id
-                  type: UUID
-                  constraints:
-                    nullable: true
-              - column:
-                  name: banking_details_id
-                  type: BIGINT
-                  constraints:
-                    nullable: true
-
   # 4. Универсальная таблица для хранения URL изображений
   - changeSet:
       id: 20240326-5-entity-images
@@ -348,54 +288,6 @@ databaseChangeLog:
             constraintName: fk_details_profile_cascade
 
   - changeSet:
-      id: 20240326-11-details-to-addr-nullable
-      author: andrey.spichkin
-      changes:
-        - addForeignKeyConstraint:
-            baseTableName: profile_details
-            baseColumnNames: registered_address_id
-            referencedTableName: addresses
-            referencedColumnNames: id
-            onDelete: SET NULL
-            constraintName: fk_details_reg_addr_set_null
-
-  - changeSet:
-      id: 20240326-12-addr-to-profile-cascade
-      author: andrey.spichkin
-      changes:
-        - addForeignKeyConstraint:
-            baseTableName: addresses
-            baseColumnNames: profile_id
-            referencedTableName: profile_details
-            referencedColumnNames: profile_id
-            onDelete: CASCADE
-            constraintName: fk_addr_profile_cascade
-
-  - changeSet:
-      id: 20240326-13-banking-to-addr-nullable
-      author: andrey.spichkin
-      changes:
-        - addForeignKeyConstraint:
-            baseTableName: banking_details
-            baseColumnNames: bank_address_id
-            referencedTableName: addresses
-            referencedColumnNames: id
-            onDelete: SET NULL
-            constraintName: fk_banking_addr_set_null
-
-  - changeSet:
-      id: 20240326-14-addr-to-banking-cascade
-      author: andrey.spichkin
-      changes:
-        - addForeignKeyConstraint:
-            baseTableName: addresses
-            baseColumnNames: banking_details_id
-            referencedTableName: banking_details
-            referencedColumnNames: id
-            onDelete: CASCADE
-            constraintName: fk_addr_banking_cascade
-
-  - changeSet:
       id: 20240326-5-add-constraints
       author: andrey.spichkin
       changes:
@@ -405,22 +297,4 @@ databaseChangeLog:
             referencedTableName: profiles
             referencedColumnNames: profile_id
             constraintName: fk_details_profile
-            onDelete: CASCADE
-
-        # Связь Детали -> Адрес (Читаем адрес из профиля)
-        - addForeignKeyConstraint:
-            baseTableName: profile_details
-            baseColumnNames: registered_address_id
-            referencedTableName: addresses
-            referencedColumnNames: id
-            constraintName: fk_details_reg_addr
-            onDelete: SET NULL
-
-        # Связь Адрес -> Профиль (Удаляем адрес вместе с профилем)
-        - addForeignKeyConstraint:
-            baseTableName: addresses
-            baseColumnNames: profile_id
-            referencedTableName: profile_details
-            referencedColumnNames: profile_id
-            constraintName: fk_addr_profile
             onDelete: CASCADE

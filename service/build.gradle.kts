@@ -1,5 +1,5 @@
 plugins {
-    `java-library` // Обязательно для использования 'api'
+    `java-library`
     id("org.springframework.boot")
     id("io.spring.dependency-management") version "1.1.6"
 }
@@ -10,21 +10,20 @@ dependencies {
 
     api(project(":api"))
     api(project(":domain"))
+    api(project(":integration:location-service"))
 
-    // Messaging с явными версиями (как просил)
     implementation("org.springframework.cloud:spring-cloud-stream:4.1.0")
     implementation("org.springframework.cloud:spring-cloud-stream-binder-rabbit:4.1.0")
     implementation("org.springframework.boot:spring-boot-starter-amqp")
 
-    // База и Web
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
-    // Безопасность и проверка токенов/ролей
+
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
 
 
-    // MapStruct + Lombok (Порядок важен!)
+
     implementation("org.mapstruct:mapstruct:1.5.5.Final")
     compileOnly("org.projectlombok:lombok:1.18.30")
     annotationProcessor("org.projectlombok:lombok:1.18.30")

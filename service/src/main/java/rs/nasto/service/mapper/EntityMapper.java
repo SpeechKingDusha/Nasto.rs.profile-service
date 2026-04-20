@@ -3,6 +3,8 @@ package rs.nasto.service.mapper;
 import org.mapstruct.*;
 import rs.nasto.domain.entity.*;
 import rs.nasto.domain.model.ProfileStatus;
+import rs.nasto.location_service.grpc.AddressGrpcRequest;
+import rs.nasto.location_service.grpc.AddressGrpcResponse;
 import rs.nasto.profile_service.model.*;
 
 import java.net.URI;
@@ -98,6 +100,21 @@ public interface EntityMapper {
     @Mapping(target = "profileId", ignore = true)
     @Mapping(target = "bankAddressId", ignore = true)
     BankingDetailsEntity dto2Entity(BankingDetails bankingDetails);
+
+    AddressEntity proto2Entity (AddressGrpcResponse proto);
+    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
+    AddressGrpcRequest entity2Proto (AddressEntity address);
+
+    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
+    @Mapping(target = "ownerId", source = "ownerId")
+    @Mapping(target = "ownerType", source = "ownerType")
+    @Mapping(target = "addressType", source = "addressType")
+    AddressGrpcRequest entity2Proto (AddressEntity address, String ownerId, String ownerType, String addressType);
+    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
+    @Mapping(target = "ownerId", source = "ownerId")
+    @Mapping(target = "ownerType", source = "ownerType")
+    @Mapping(target = "addressType", source = "addressType")
+    AddressGrpcRequest dto2Proto (Address address, String ownerId, String ownerType, String addressType);
 
     default OffsetDateTime mapTime(LocalDateTime dateTime) {
         return dateTime == null ? null : dateTime.atOffset(ZoneOffset.UTC);

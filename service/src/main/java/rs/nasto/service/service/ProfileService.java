@@ -15,13 +15,12 @@ import rs.nasto.domain.entity.AddressEntity;
 import rs.nasto.domain.entity.BankingDetailsEntity;
 import rs.nasto.domain.entity.ProfileDetailsEntity;
 import rs.nasto.domain.entity.ProfileEntity;
-import rs.nasto.domain.model.AccountType;
-import rs.nasto.domain.model.ProfileEvent;
-import rs.nasto.domain.model.ProfileStatus;
-import rs.nasto.domain.repository.AddressRepository;
+import rs.nasto.domain.model.*;
 import rs.nasto.domain.repository.BankingDetailsRepository;
 import rs.nasto.domain.repository.ProfileDetailsRepository;
 import rs.nasto.domain.repository.ProfileRepository;
+import rs.nasto.location_service.grpc.AddressGrpcRequest;
+import rs.nasto.profile.service.integration.location.LocationClient;
 import rs.nasto.profile_service.model.*;
 import rs.nasto.service.controller.exception.ProfileNotFoundException;
 import rs.nasto.service.mapper.EntityMapper;
@@ -32,6 +31,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static rs.nasto.domain.model.AccountType.USER;
+import static rs.nasto.domain.model.AddressType.*;
+import static rs.nasto.domain.model.OwnerType.BANK;
 import static rs.nasto.domain.model.ProfileEventType.VERIFICATION;
 import static rs.nasto.domain.model.ProfileStatus.DELETED;
 import static rs.nasto.domain.model.ProfileStatus.NEW;
@@ -43,11 +44,12 @@ public class ProfileService {
 
     private final ProfileRepository profileRepository;
     private final ProfileDetailsRepository detailsRepository;
-    private final AddressRepository addressRepository;
+    //    private final AddressRepository addressRepository;
     private final BankingDetailsRepository bankingDetailsRepository;
     private final VerificationService verificationService;
     private final EntityMapper entityMapper;
     private final ProfileEventPublisher eventPublisher;
+    private final LocationClient locationClient;
 
     public Mono<Void> activateOrganisations() {
         return profileRepository.bulkActivateOrganisations().then();
@@ -90,21 +92,36 @@ public class ProfileService {
                 .flatMap(profile -> detailsRepository.findById(profileId)
                         .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile details not found")))
                         .map(existingDetails -> entityMapper.updateDetails(existingDetails, request.getDetails()))
-                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getRegisteredAddress())
-                                .doOnNext(address -> updatedDetails.setRegisteredAddressId(address.getId()))
-                                .doOnNext(updatedDetails::setRegisteredAddress)
-                                .thenReturn(updatedDetails)
+                        .flatMap(updatedDetails -> saveAddressIfPresent(
+                                        request.getDetails().getRegisteredAddress(),
+                                        profile.getProfileId().toString(),
+                                        OwnerType.USER.getOwnerType(),
+                                        REGISTERED
+                                )
+                                        .doOnNext(address -> updatedDetails.setRegisteredAddressId(address.getId()))
+                                        .doOnNext(updatedDetails::setRegisteredAddress)
+                                        .thenReturn(updatedDetails)
                         )
-                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getActualAddress())
-                                .doOnNext(address -> updatedDetails.setActualAddressId(address.getId()))
-                                .doOnNext(updatedDetails::setActualAddress)
-                                .thenReturn(updatedDetails)
+                        .flatMap(updatedDetails -> saveAddressIfPresent(
+                                        request.getDetails().getActualAddress(),
+                                        profile.getProfileId().toString(),
+                                        OwnerType.USER.getOwnerType(),
+                                        ACTUAL
+                                )
+                                        .doOnNext(address -> updatedDetails.setActualAddressId(address.getId()))
+                                        .doOnNext(updatedDetails::setActualAddress)
+                                        .thenReturn(updatedDetails)
                         )
-                        .flatMap(updatedDetails -> saveAddressIfPresent(request.getDetails().getResidentialAddress())
-                                .doOnNext(address -> updatedDetails.setResidentialAddressId(address.getId()))
-                                .doOnNext(updatedDetails::setResidentialAddress)
-                                .thenReturn(updatedDetails)
-                                .flatMap(detailsRepository::save)
+                        .flatMap(updatedDetails -> saveAddressIfPresent(
+                                        request.getDetails().getResidentialAddress(),
+                                        profile.getProfileId().toString(),
+                                        OwnerType.USER.getOwnerType(),
+                                        RESIDENTIAL
+                                )
+                                        .doOnNext(address -> updatedDetails.setResidentialAddressId(address.getId()))
+                                        .doOnNext(updatedDetails::setResidentialAddress)
+                                        .thenReturn(updatedDetails)
+                                        .flatMap(detailsRepository::save)
                         )
                         .flatMap(savedDetails ->
                                 saveBankingDetails(request.getDetails().getBankingDetails(), savedDetails.getProfileId())
@@ -144,7 +161,8 @@ public class ProfileService {
                                                 log.warn("ActualAddressId is null: {}", profileId);
                                                 return Mono.just(details);
                                             }
-                                            return addressRepository.findById(details.getActualAddressId())
+                                            return locationClient.getAddress(details.getActualAddressId())
+                                                    .map(entityMapper::proto2Entity)
                                                     .doOnNext(details::setActualAddress)
                                                     .then(Mono.just(details));
                                         }
@@ -155,7 +173,8 @@ public class ProfileService {
                                                 log.warn("RegisteredAddressId is null: {}", profileId);
                                                 return Mono.just(details);
                                             }
-                                            return addressRepository.findById(details.getRegisteredAddressId())
+                                            return locationClient.getAddress(details.getRegisteredAddressId())
+                                                    .map(entityMapper::proto2Entity)
                                                     .doOnNext(details::setRegisteredAddress)
                                                     .then(Mono.just(details));
                                         }
@@ -166,13 +185,15 @@ public class ProfileService {
                                                 log.warn("ResidentialAddressId is null: {}", profileId);
                                                 return Mono.just(details);
                                             }
-                                            return addressRepository.findById(details.getResidentialAddressId())
+                                            return locationClient.getAddress(details.getResidentialAddressId())
+                                                    .map(entityMapper::proto2Entity)
                                                     .doOnNext(details::setResidentialAddress)
                                                     .then(Mono.just(details));
                                         }
                                 )
                                 .flatMap(details -> bankingDetailsRepository.findAllByProfileId(profileId)
-                                        .flatMap(bankingDetails -> addressRepository.findById(bankingDetails.getBankAddressId())
+                                        .flatMap(bankingDetails -> locationClient.getAddress(bankingDetails.getBankAddressId())
+                                                .map(entityMapper::proto2Entity)
                                                 .doOnNext(bankingDetails::setBankAddress)
                                                 .thenReturn(bankingDetails))
                                         .collectList()
@@ -238,15 +259,23 @@ public class ProfileService {
     }
 
 
-    private Mono<AddressEntity> saveAddressIfPresent(Address address) {
+    private Mono<AddressEntity> saveAddressIfPresent(
+            Address address, String ownerId,
+            String ownerType, AddressType addressType
+    ) {
         if (address == null) return Mono.empty();
-        AddressEntity addressEntity = entityMapper.dto2Entity(address);
-        return addressRepository.save(addressEntity);
+//        AddressEntity addressEntity = entityMapper.dto2Entity(address);
+        AddressGrpcRequest request = entityMapper.dto2Proto(address, ownerId, ownerType, addressType.getAddressType());
+//        return addressRepository.save(addressEntity);
+        return locationClient.createAddress(request)
+                .map(entityMapper::proto2Entity);
     }
 
-    private Mono<AddressEntity> saveAddressIfPresent(AddressEntity address) {
+    private Mono<AddressEntity> saveAddressIfPresent(AddressEntity address, String ownerId) {
         if (address == null) return Mono.empty();
-        return addressRepository.save(address);
+//        return addressRepository.save(address);
+        return locationClient.createAddress(entityMapper.entity2Proto(address, ownerId, BANK.getOwnerType(), "BANK"))
+                .map(entityMapper::proto2Entity);
     }
 
     private Mono<List<BankingDetailsEntity>> saveBankingDetails(List<BankingDetails> bankingDetailsList, UUID profileId) {
@@ -259,7 +288,8 @@ public class ProfileService {
                 .fromIterable(bankingDetailsList)
                 .doOnNext(bd -> log.info("Processing banking detail: {}", bd))
                 .map(entityMapper::dto2Entity)
-                .flatMap(details -> saveAddressIfPresent(details.getBankAddress())
+                .flatMap(bankingDetailsRepository::save)
+                .flatMap(details -> saveAddressIfPresent(details.getBankAddress(), details.getId().toString())
                         .doOnNext(address -> details.setBankAddressId(address.getId()))
                         .doOnNext(details::setBankAddress)
                         .doOnNext(it -> details.setProfileId(profileId))

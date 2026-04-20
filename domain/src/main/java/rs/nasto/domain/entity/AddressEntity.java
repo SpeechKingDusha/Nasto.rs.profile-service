@@ -9,6 +9,7 @@ import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
+import rs.nasto.domain.model.OwnerType;
 
 @Data
 @Builder
@@ -18,6 +19,9 @@ import org.springframework.data.relational.core.mapping.Table;
 public class AddressEntity implements Persistable<Long> {
     @Id
     private Long id;
+    private String ownerId;
+    private OwnerType ownerType;
+    private String addressType;
 
     @Column("country_code")
     private String countryCode;

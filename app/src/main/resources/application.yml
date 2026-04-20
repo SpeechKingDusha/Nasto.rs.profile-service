@@ -95,6 +95,7 @@ logging:
     rs.nasto: DEBUG # Упростил путь, чтобы захватить все подпакеты
     org.springframework.web.server.adapter.HttpWebHandlerAdapter: TRACE
     org.springframework.http.codec.json: DEBUG
+    net.devh.boot.grpc.client: DEBUG
 
 springdoc:
   packages-to-scan: rs.nasto
@@ -106,3 +107,17 @@ springdoc:
 jwt:
   secret: "your-very-secure-and-long-secret-key-for-onpulse-auth-2026"
   expiration: 3600000
+
+grpc:
+  client:
+    # Это имя должно совпадать с тем, что ты указал в @GrpcClient("location-service")
+    location-service:
+      # Адрес, где запущен твой микросервис локаций
+      address: 'static://localhost:9090'
+      # Отключаем TLS (шифрование) для локальной разработки
+      negotiation-type: plaintext
+      # Полезно добавить таймаут, чтобы клиент не висел вечно
+      deadline-after: 5s
+      # Настройка для реактивных потоков (KeepAlive)
+      enable-keep-alive: true
+      keep-alive-without-calls: true

@@ -26,3 +26,6 @@ include("api")
 include("app")
 include("service")
 include("domain")
+include("integration")
+include("integration:location-service")
+findProject(":integration:location-service")?.name = "location-service"
