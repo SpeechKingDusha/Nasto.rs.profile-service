@@ -264,16 +264,13 @@ public class ProfileService {
             String ownerType, AddressType addressType
     ) {
         if (address == null) return Mono.empty();
-//        AddressEntity addressEntity = entityMapper.dto2Entity(address);
         AddressGrpcRequest request = entityMapper.dto2Proto(address, ownerId, ownerType, addressType.getAddressType());
-//        return addressRepository.save(addressEntity);
         return locationClient.createAddress(request)
                 .map(entityMapper::proto2Entity);
     }
 
     private Mono<AddressEntity> saveAddressIfPresent(AddressEntity address, String ownerId) {
         if (address == null) return Mono.empty();
-//        return addressRepository.save(address);
         return locationClient.createAddress(entityMapper.entity2Proto(address, ownerId, BANK.getOwnerType(), "BANK"))
                 .map(entityMapper::proto2Entity);
     }
