@@ -80,19 +80,19 @@ spring:
       port: ${REDIS_PORT:6379}
       # password: ${REDIS_PASSWORD:} # Если пароль не задан в docker run, оставь пустым
       connect-timeout: 2s
-      client-type: lettuce # По умолчанию для WebFlux используется неблокирующий Lettuce
+      client-type: lettuce
       lettuce:
         shutdown-timeout: 100ms
 
 server:
-  port: 8086
+  port: 8085
   error:
     include-message: always
 
 logging:
   level:
     org.springframework.r2dbc: DEBUG
-    rs.nasto: DEBUG # Упростил путь, чтобы захватить все подпакеты
+    rs.nasto: DEBUG
     org.springframework.web.server.adapter.HttpWebHandlerAdapter: TRACE
     org.springframework.http.codec.json: DEBUG
     net.devh.boot.grpc.client: DEBUG
@@ -110,14 +110,12 @@ jwt:
 
 grpc:
   client:
-    # Это имя должно совпадать с тем, что ты указал в @GrpcClient("location-service")
     location-service:
-      # Адрес, где запущен твой микросервис локаций
-      address: 'static://localhost:9090'
-      # Отключаем TLS (шифрование) для локальной разработки
+      address: 'static://localhost:9091'
       negotiation-type: plaintext
-      # Полезно добавить таймаут, чтобы клиент не висел вечно
       deadline-after: 5s
-      # Настройка для реактивных потоков (KeepAlive)
       enable-keep-alive: true
       keep-alive-without-calls: true
+    billing-service:
+      address: 'static://localhost:9092'
+      negotiation-type: plaintext

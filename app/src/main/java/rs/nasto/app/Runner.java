@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import rs.nasto.api.ApiScanMarker;
 import rs.nasto.domain.DomainScanMarker;
 import rs.nasto.domain.repository.RepositoryScanMarker;
+import rs.nasto.profile.service.integration.billing.IntegrationBillingServiceScanMarker;
 import rs.nasto.profile.service.integration.location.IntegrationLocationServiceScanMarker;
 import rs.nasto.service.ServiceScanMarker;
 
@@ -21,7 +22,8 @@ import rs.nasto.service.ServiceScanMarker;
                 DomainScanMarker.class,
                 ServiceScanMarker.class,
                 RepositoryScanMarker.class,
-                IntegrationLocationServiceScanMarker.class
+                IntegrationLocationServiceScanMarker.class,
+                IntegrationBillingServiceScanMarker.class
         },
         exclude = {
                 DataSourceTransactionManagerAutoConfiguration.class,

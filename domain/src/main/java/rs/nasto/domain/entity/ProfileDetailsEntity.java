@@ -10,7 +10,6 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -54,14 +53,14 @@ public class ProfileDetailsEntity implements Persistable<UUID> {
     @Column("personal_id")
     private String personalId;
 
-    @Transient
-    private List<BankingDetailsEntity> bankingDetails;
-    @Transient
-    private AddressEntity registeredAddress;
-    @Transient
-    private AddressEntity actualAddress;
-    @Transient
-    private AddressEntity residentialAddress;
+//    @Transient
+//    private List<BankingDetailsEntity> bankingDetails;
+//    @Transient
+//    private AddressEntity registeredAddress;
+//    @Transient
+//    private AddressEntity actualAddress;
+//    @Transient
+//    private AddressEntity residentialAddress;
 
     @Transient
     @Builder.Default

@@ -128,62 +128,7 @@ databaseChangeLog:
                   name: personal_id
                   type: VARCHAR(50)
 
-  # 3. Банковские реквизиты (1:N к профилю)
-  - changeSet:
-      id: 20240326-4-banking-details
-      author: andrey.spichkin
-      changes:
-        - createTable:
-            tableName: banking_details
-            columns:
-              - column:
-                  name: id
-                  type: BIGINT
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: profile_id
-                  type: UUID
-              - column:
-                  name: bank_name
-                  type: VARCHAR(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: bank_address_id
-                  type: BIGINT
-              - column:
-                  name: iban
-                  type: VARCHAR(34)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: swift_bic
-                  type: VARCHAR(11)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: currency
-                  type: VARCHAR(3)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: is_primary
-                  type: BOOLEAN
-                  defaultValueBoolean: true
-              - column:
-                  name: account_holder_name
-                  type: VARCHAR(255)
-              - column:
-                  name: intermediary_bank_swift
-                  type: VARCHAR(11)
-              - column:
-                  name: payment_notes
-                  type: TEXT
-
-  # 4. Универсальная таблица для хранения URL изображений
+  # 3. Универсальная таблица для хранения URL изображений
   - changeSet:
       id: 20240326-5-entity-images
       author: andrey.spichkin

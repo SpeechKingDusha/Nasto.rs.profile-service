@@ -1,5 +1,7 @@
 package rs.nasto.service.mapper;
 
+import com.example.billing.grpc.BankingDetailsList;
+import com.example.billing.grpc.BankingDetailsResponse;
 import org.mapstruct.*;
 import rs.nasto.domain.entity.*;
 import rs.nasto.domain.model.ProfileStatus;
@@ -21,7 +23,7 @@ import static rs.nasto.domain.model.ProfileStatus.PENDING;
 @Mapper(componentModel = "spring", imports = {ProfileStatus.class, LocalDateTime.class})
 public interface EntityMapper {
 
-    @Mapping(target = "profileId", ignore = true)      // set in service
+    @Mapping(target = "profileId", ignore = true)
     @Mapping(target = "registeredAddressId", ignore = true)
     @Mapping(target = "actualAddressId", ignore = true)
     @Mapping(target = "residentialAddressId", ignore = true)
@@ -88,33 +90,6 @@ public interface EntityMapper {
     @Mapping(target = "images", ignore = true)
     @Mapping(target = "isNew", ignore = true)
     ProfileEntity dto2Entity(ProfileBaseDto profile);
-
-    Address entity2Dto(AddressEntity address);
-
-    @Mapping(target = "id", ignore = true)
-    AddressEntity dto2Entity(Address address);
-
-    BankingDetails entity2Dto(BankingDetailsEntity bankingDetails);
-
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "profileId", ignore = true)
-    @Mapping(target = "bankAddressId", ignore = true)
-    BankingDetailsEntity dto2Entity(BankingDetails bankingDetails);
-
-    AddressEntity proto2Entity (AddressGrpcResponse proto);
-    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
-    AddressGrpcRequest entity2Proto (AddressEntity address);
-
-    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
-    @Mapping(target = "ownerId", source = "ownerId")
-    @Mapping(target = "ownerType", source = "ownerType")
-    @Mapping(target = "addressType", source = "addressType")
-    AddressGrpcRequest entity2Proto (AddressEntity address, String ownerId, String ownerType, String addressType);
-    @BeanMapping(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
-    @Mapping(target = "ownerId", source = "ownerId")
-    @Mapping(target = "ownerType", source = "ownerType")
-    @Mapping(target = "addressType", source = "addressType")
-    AddressGrpcRequest dto2Proto (Address address, String ownerId, String ownerType, String addressType);
 
     default OffsetDateTime mapTime(LocalDateTime dateTime) {
         return dateTime == null ? null : dateTime.atOffset(ZoneOffset.UTC);

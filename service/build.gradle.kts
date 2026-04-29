@@ -11,6 +11,7 @@ dependencies {
     api(project(":api"))
     api(project(":domain"))
     api(project(":integration:location-service"))
+    api(project(":integration:billing-service"))
 
     implementation("org.springframework.cloud:spring-cloud-stream:4.1.0")
     implementation("org.springframework.cloud:spring-cloud-stream-binder-rabbit:4.1.0")
