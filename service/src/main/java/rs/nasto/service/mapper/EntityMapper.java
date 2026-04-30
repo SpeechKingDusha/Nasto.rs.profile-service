@@ -1,13 +1,14 @@
 package rs.nasto.service.mapper;
 
-import com.example.billing.grpc.BankingDetailsList;
-import com.example.billing.grpc.BankingDetailsResponse;
 import org.mapstruct.*;
-import rs.nasto.domain.entity.*;
+import rs.nasto.domain.entity.ImageEntity;
+import rs.nasto.domain.entity.ProfileDetailsEntity;
+import rs.nasto.domain.entity.ProfileEntity;
 import rs.nasto.domain.model.ProfileStatus;
-import rs.nasto.location_service.grpc.AddressGrpcRequest;
-import rs.nasto.location_service.grpc.AddressGrpcResponse;
-import rs.nasto.profile_service.model.*;
+import rs.nasto.profile_service.model.FullProfileDto;
+import rs.nasto.profile_service.model.ProfileBaseDto;
+import rs.nasto.profile_service.model.ProfileDetails;
+import rs.nasto.profile_service.model.ProfileSubmissionDto;
 
 import java.net.URI;
 import java.time.LocalDateTime;

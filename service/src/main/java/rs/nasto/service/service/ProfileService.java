@@ -17,8 +17,6 @@ import rs.nasto.domain.model.ProfileEvent;
 import rs.nasto.domain.model.ProfileStatus;
 import rs.nasto.domain.repository.ProfileDetailsRepository;
 import rs.nasto.domain.repository.ProfileRepository;
-import rs.nasto.profile.service.integration.billing.BillingClient;
-import rs.nasto.profile.service.integration.location.LocationClient;
 import rs.nasto.profile_service.model.*;
 import rs.nasto.service.controller.exception.ProfileNotFoundException;
 import rs.nasto.service.mapper.EntityMapper;
@@ -43,8 +41,7 @@ public class ProfileService {
     private final VerificationService verificationService;
     private final EntityMapper entityMapper;
     private final ProfileEventPublisher eventPublisher;
-    private final LocationClient locationClient;
-    private final BillingClient billingClient;
+
 
     public Mono<Void> activateOrganisations() {
         return profileRepository.bulkActivateOrganisations().then();
@@ -142,6 +139,12 @@ public class ProfileService {
     @Transactional
     public Mono<Boolean> deleteById(UUID profileId) {
         return profileRepository.deleteById(profileId)
+                .then(Mono.just(true));
+    }
+
+    @Transactional
+    public Mono<Boolean> deleteAllByIds(List<UUID> profileIds) {
+        return profileRepository.deleteAllById(profileIds)
                 .then(Mono.just(true));
     }
 

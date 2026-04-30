@@ -15,18 +15,37 @@ public class ProfileEventPublisher {
     private final StreamBridge streamBridge;
 
     /**
-     * Отправляет событие о том, что профиль заполнен и ожидает активации (модерации).
+     * Отправляет событие об изменении статуса профиля (ожидание активации).
      */
     public Mono<Void> publishProfileEvent(ProfileEvent event) {
-        return Mono.fromRunnable(() -> {
-            log.info("Publishing profile pending event for userId: {}", event.userId());
+        return sendEvent("profilePending-out-0", event);
+    }
 
-              boolean sent = streamBridge.send("profilePending-out-0", event);
+    /**
+     * Отправляет событие на удаление адресов.
+     */
+    public Mono<Void> publishDeleteAddressesEvent(ProfileEvent event) {
+        return sendEvent("deleteAddresses-out-0", event);
+    }
+
+    /**
+     * Отправляет событие на удаление банковских реквизитов.
+     */
+    public Mono<Void> publishDeleteBankDetailsEvent(ProfileEvent event) {
+        return sendEvent("deleteBankDetails-out-0", event);
+    }
+
+    private Mono<Void> sendEvent(String bindingName, ProfileEvent event) {
+        return Mono.fromRunnable(() -> {
+            log.info("Publishing event {} to {} for userId: {}",
+                    event.eventType(), bindingName, event.userId());
+
+            boolean sent = streamBridge.send(bindingName, event);
 
             if (!sent) {
-                log.error("Failed to send profile pending event for userId: {}", event.userId());
+                log.error("Failed to send event to {} for userId: {}",
+                        bindingName, event.userId());
             }
         }).then();
     }
-
 }

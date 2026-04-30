@@ -41,6 +41,13 @@ spring:
           destination: user-deleted-exchange
           group: user.physical-deletion.profile.queue
 
+        deleteAddresses-out-0:
+          destination: address-service-exchange
+          content-type: application/json
+
+        deleteBankDetails-out-0:
+          destination: bank-service-exchange
+
         profilePending-out-0:
           destination: profile-pending-topic
           content-type: application/json
@@ -66,6 +73,16 @@ spring:
             producer:
               exchangeType: topic
               routingKeyExpression: "'profile.pending'"
+
+          deleteAddresses-out-0:
+            producer:
+              exchangeType: topic
+              routingKeyExpression: "'address.delete'"
+
+          deleteBankDetails-out-0:
+            producer:
+              exchangeType: topic
+              routingKeyExpression: "'bank-details.delete'"
 
   security:
     oauth2:
@@ -107,15 +124,3 @@ springdoc:
 jwt:
   secret: "your-very-secure-and-long-secret-key-for-onpulse-auth-2026"
   expiration: 3600000
-
-grpc:
-  client:
-    location-service:
-      address: 'static://localhost:9091'
-      negotiation-type: plaintext
-      deadline-after: 5s
-      enable-keep-alive: true
-      keep-alive-without-calls: true
-    billing-service:
-      address: 'static://localhost:9092'
-      negotiation-type: plaintext
