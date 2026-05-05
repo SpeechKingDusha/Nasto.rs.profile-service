@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import rs.nasto.domain.model.ProfileEvent;
 
 @Slf4j
@@ -36,16 +37,22 @@ public class ProfileEventPublisher {
     }
 
     private Mono<Void> sendEvent(String bindingName, ProfileEvent event) {
-        return Mono.fromRunnable(() -> {
-            log.info("Publishing event {} to {} for userId: {}",
-                    event.eventType(), bindingName, event.userId());
+        return Mono.fromCallable(() -> {
+                    log.info("Publishing event {} to {} for userId: {}",
+                            event.eventType(), bindingName, event.userId());
 
-            boolean sent = streamBridge.send(bindingName, event);
-
-            if (!sent) {
-                log.error("Failed to send event to {} for userId: {}",
-                        bindingName, event.userId());
-            }
-        }).then();
+                    return streamBridge.send(bindingName, event);
+                })
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMap(sent -> {
+                    if (sent) {
+                        log.debug("Event successfully sent to {}", bindingName);
+                        return Mono.empty();
+                    } else {
+                        return Mono.error(new RuntimeException("Broker rejected the message for " + bindingName));
+                    }
+                })
+                .doOnError(e -> log.error("Failed to publish event for userId {}: {}", event.userId(), e.getMessage()))
+                .then();
     }
 }

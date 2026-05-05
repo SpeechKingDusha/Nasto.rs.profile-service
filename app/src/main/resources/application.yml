@@ -53,6 +53,11 @@ spring:
           content-type: application/json
 
       rabbit:
+        binder:
+          connection-factory-configuration:
+            publisher-confirm-type: correlated
+            publisher-returns: true
+
         bindings:
           consumeUserRegistered-in-0:
             consumer:
@@ -76,11 +81,15 @@ spring:
 
           deleteAddresses-out-0:
             producer:
+              error-channel-enabled: true
+              confirm-timeout: 5000
               exchangeType: topic
               routingKeyExpression: "'address.delete'"
 
           deleteBankDetails-out-0:
             producer:
+              error-channel-enabled: true
+              confirm-timeout: 5000
               exchangeType: topic
               routingKeyExpression: "'bank-details.delete'"
 

@@ -64,29 +64,6 @@ public class UserProfileConsumer {
                 .then();
     }
 
-//    /**
-//     * ФИЗИЧЕСКОЕ удаление (список ID)
-//     */
-//    @Bean
-//    public Consumer<Flux<Map<String, Object>>> consumeUserPhysicalDeleted() {
-//        return flux -> flux
-//                .flatMap(payload -> {
-//                    List<String> userIds = (List<String>) payload.get("userIds");
-//                    log.info("Physical delete for {} users", userIds.size());
-//
-//                    return Flux.fromIterable(userIds)
-//                            .map(UUID::fromString)
-//                            .flatMap(id -> profileService.deleteById(id).thenReturn(id))
-//                            .flatMap(id -> eventPublisher.publishDeleteAddressesEvent(
-//                                    new ProfileEvent(id, null, DELETED,
-//                                            null, null, null, null, ProfileEventType.DELETE_ADDRESS)
-//                            ))
-//                            .then()
-//                            .onErrorResume(e -> Mono.empty());
-//                })
-//                .subscribe();
-//    }
-
     /**
      * ФИЗИЧЕСКОЕ удаление (список ID)
      */
