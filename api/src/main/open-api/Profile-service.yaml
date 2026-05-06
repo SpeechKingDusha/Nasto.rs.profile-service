@@ -207,81 +207,6 @@ paths:
 
 components:
   schemas:
-#    Address:
-#      type: object
-#      description: Детализированный адресный объект
-#      required: [ countryCode ]
-#      properties:
-#        countryCode:
-#          type: string
-#          pattern: '^[A-Z]{2}$'
-#          example: RU
-#        postalCode:
-#          type: string
-#          example: '125009'
-#        region:
-#          type: string
-#          example: Московская область
-#        city:
-#          type: string
-#          example: Москва
-#        street:
-#          type: string
-#          example: Тверская
-#        houseNumber:
-#          type: string
-#          example: '7'
-#        block:
-#          type: string
-#          example: стр. 1
-#        apartment:
-#          type: string
-#          example: '12'
-#        floor:
-#          type: integer
-#          example: 3
-#        entrance:
-#          type: string
-#          example: '2'
-#        comment:
-#          type: string
-#          example: Вход со двора, код 123
-
-#    BankingDetails:
-#      type: object
-#      description: Банковские реквизиты расчётного счёта
-#      required: [ bankName, iban, swiftBic, currency ]
-#      properties:
-#        bankName:
-#          type: string
-#          example: Raiffeisen Banka a.d. Beograd
-#        bankAddress:
-#          $ref: '#/components/schemas/Address'
-#        iban:
-#          type: string
-#          pattern: '^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$'
-#          example: RS35170003101234567891
-#        swiftBic:
-#          type: string
-#          pattern: '^[A-Z0-9]{8,11}$'
-#          example: RZBBRSBG
-#        currency:
-#          type: string
-#          pattern: '^[A-Z]{3}$'
-#          example: EUR
-#        accountHolderName:
-#          type: string
-#          example: Innovative Solutions d.o.o. - Trading Branch
-#        intermediaryBankSwift:
-#          type: string
-#          example: CHASEUS33
-#        paymentNotes:
-#          type: string
-#          example: Payment for IT services
-#        isPrimary:
-#          type: boolean
-#          default: true
-
     ProfileBaseDto:
       type: object
       required:
@@ -347,19 +272,11 @@ components:
           type: string
         activityCode:
           type: string
-#        registeredAddress:
-#          $ref: '#/components/schemas/Address'
-#        actualAddress:
-#          $ref: '#/components/schemas/Address'
         email:
           type: string
           format: email
         phone:
           type: string
-#        bankingDetails:
-#          type: array
-#          items:
-#            $ref: '#/components/schemas/BankingDetails'
 
         # Юридическое лицо
         legalForm:
@@ -372,8 +289,6 @@ components:
           type: string
         personalId:
           type: string
-#        residentialAddress:
-#          $ref: '#/components/schemas/Address'
 
     # ---------- DTO для отправки данных пользователем ----------
     ProfileSubmissionDto:
